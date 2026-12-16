@@ -73,22 +73,7 @@
           </div>
         </div>
 
-        <!-- My Favorite Routine Widget (Dynamic!) -->
-        <div id="homeFavoriteRoutineBox" class="fav-routine-home"></div>
-
-        <!-- VIP Banner -->
-        <div id="homeVipBanner" class="vip-banner" onclick="openVipModal()">
-          <div class="vip-banner-left">
-            <img src="leia-celebrate.jpg" alt="Leia VIP" class="mascot-mini" />
-            <div>
-              <div class="vip-banner-title" id="homeVipTitle">Leia's VIP Club — Always 20% OFF!</div>
-              <div class="vip-banner-desc" id="homeVipDesc">Always get a discount + smart ml restock reminders.</div>
-            </div>
-          </div>
-          <span class="svg-ico svg-sm vip-arrow" data-icon="arrowRight"></span>
-        </div>
-
-        <!-- Quick Feature Cards (Custom SVG icons + Leia personality) -->
+        <!-- Quick Feature Cards (Top priority right below Hero!) -->
         <div class="section-title-row">
           <h2>Explore Leia's Studio</h2>
         </div>
@@ -113,6 +98,21 @@
             <span class="qc-title">Routines &amp; Tips</span>
             <span class="qc-sub">Pick your favorite</span>
           </button>
+        </div>
+
+        <!-- My Favorite Routine Widget (Compact & below Explore) -->
+        <div id="homeFavoriteRoutineBox" class="fav-routine-home"></div>
+
+        <!-- VIP Banner -->
+        <div id="homeVipBanner" class="vip-banner" onclick="openVipModal()">
+          <div class="vip-banner-left">
+            <img src="leia-celebrate.jpg" alt="Leia VIP" class="mascot-mini" />
+            <div>
+              <div class="vip-banner-title" id="homeVipTitle">Leia's VIP Club — Always 20% OFF!</div>
+              <div class="vip-banner-desc" id="homeVipDesc">Always get a discount + smart ml restock reminders.</div>
+            </div>
+          </div>
+          <span class="svg-ico svg-sm vip-arrow" data-icon="arrowRight"></span>
         </div>
 
         <!-- Buy Again & Reminders Widget -->
@@ -314,6 +314,17 @@
           Activate VIP Membership (Always 20% OFF)
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== PRODUCT DETAIL MODAL ==================== -->
+  <div id="productDetailModal" class="modal-sheet hidden">
+    <div class="sheet-card">
+      <div class="sheet-header">
+        <div class="sheet-title" id="pdModalTitle">Product Details</div>
+        <button class="icon-close" onclick="closeProductDetail()">✕</button>
+      </div>
+      <div class="sheet-body" id="pdModalBody"></div>
     </div>
   </div>
 

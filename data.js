@@ -23,72 +23,131 @@ const ICONS = {
   clock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>`
 };
 
-// Bespoke beauty product bottle SVG generator (clean Sephora/luxury-pastel look)
+// Bespoke luxury beauty product SVG generator — iconic brand-inspired packaging, crisp & zero text clipping
 function renderProductIllustration(p) {
-  const bg = p.color;
-  const accent = p.accent;
-  const shortBrand = p.brand.split(' ')[0].toUpperCase();
+  const id = p.id;
 
-  if (p.bottleType === 'dropper') {
+  // 1. Olaplex No. 3 — iconic minimalist white bottle with bold "No.3"
+  if (id === 'olaplex-no3') {
     return `
-      <svg class="bottle-svg" viewBox="0 0 80 96" fill="none">
-        <rect x="35" y="8" width="10" height="12" rx="4" fill="#271a2d"/>
-        <rect x="31" y="19" width="18" height="7" rx="3" fill="${accent}"/>
-        <path d="M24 34C24 29 29 26 40 26C51 26 56 29 56 34V78C56 84 51 88 40 88C29 88 24 84 24 78V34Z" fill="#ffffff" stroke="${accent}" stroke-width="2.5"/>
-        <rect x="27" y="42" width="26" height="34" rx="6" fill="${bg}"/>
-        <text x="40" y="57" text-anchor="middle" font-size="6.5" font-weight="800" fill="${accent}" font-family="Plus Jakarta Sans, sans-serif">${shortBrand}</text>
-        <text x="40" y="68" text-anchor="middle" font-size="6" font-weight="700" fill="#6f5d78" font-family="Plus Jakarta Sans, sans-serif">${p.ml}ml</text>
+      <svg class="bottle-svg" viewBox="0 0 88 104" fill="none">
+        <rect x="35" y="10" width="18" height="10" rx="3" fill="#1e1b24"/>
+        <rect x="24" y="20" width="40" height="72" rx="11" fill="#ffffff" stroke="#e2d9eb" stroke-width="2"/>
+        <rect x="29" y="34" width="30" height="44" rx="4" fill="#fafafa"/>
+        <text x="44" y="47" text-anchor="middle" font-size="6.5" font-weight="800" letter-spacing="0.8" fill="#1e1b24" font-family="Plus Jakarta Sans, sans-serif">OLAPLEX</text>
+        <text x="44" y="63" text-anchor="middle" font-size="13" font-weight="800" fill="#1e1b24" font-family="Fredoka, sans-serif">No.3</text>
+        <text x="44" y="73" text-anchor="middle" font-size="5.5" font-weight="700" fill="#7c3aed" font-family="Plus Jakarta Sans, sans-serif">100 ml</text>
       </svg>`;
   }
+
+  // 2. Gisou Honey Infused Hair Oil — iconic golden glass dropper bottle
+  if (id === 'gisou-honey-oil') {
+    return `
+      <svg class="bottle-svg" viewBox="0 0 88 104" fill="none">
+        <rect x="38" y="8" width="12" height="12" rx="5" fill="#fff7ed" stroke="#d97706" stroke-width="1.5"/>
+        <rect x="33" y="19" width="22" height="7" rx="3" fill="#f59e0b"/>
+        <path d="M23 38C23 30 30 26 44 26C58 26 65 30 65 38V78C65 86 58 92 44 92C30 92 23 86 23 78V38Z" fill="#fde68a" stroke="#d97706" stroke-width="2.2"/>
+        <path d="M27 48H61V77C61 83 55 87 44 87C33 87 27 83 27 77V48Z" fill="#f59e0b" fill-opacity="0.35"/>
+        <rect x="30" y="45" width="28" height="28" rx="6" fill="#ffffff" fill-opacity="0.92"/>
+        <text x="44" y="58" text-anchor="middle" font-size="7.5" font-weight="800" fill="#b45309" font-family="Fredoka, sans-serif">gisou</text>
+        <text x="44" y="68" text-anchor="middle" font-size="5.5" font-weight="700" fill="#78350f" font-family="Plus Jakarta Sans, sans-serif">HONEY OIL</text>
+      </svg>`;
+  }
+
+  // 3. Moroccanoil Treatment — iconic amber glass bottle with turquoise label
+  if (id === 'moroccanoil-treatment') {
+    return `
+      <svg class="bottle-svg" viewBox="0 0 88 104" fill="none">
+        <rect x="35" y="10" width="18" height="12" rx="3" fill="#1e293b"/>
+        <rect x="24" y="22" width="40" height="70" rx="9" fill="#92400e" stroke="#78350f" stroke-width="2"/>
+        <rect x="24" y="40" width="40" height="36" fill="#06b6d4"/>
+        <text x="44" y="57" text-anchor="middle" font-size="13" font-weight="800" fill="#f97316" font-family="Fredoka, sans-serif">M</text>
+        <text x="44" y="68" text-anchor="middle" font-size="5.3" font-weight="800" fill="#ffffff" font-family="Plus Jakarta Sans, sans-serif">TREATMENT</text>
+      </svg>`;
+  }
+
+  // 4. Kérastase Nutritive Bain Satin — iconic cream & warm coral salon bottle
+  if (id === 'kerastase-bain-satin') {
+    return `
+      <svg class="bottle-svg" viewBox="0 0 88 104" fill="none">
+        <rect x="32" y="10" width="24" height="12" rx="4" fill="#ea580c"/>
+        <rect x="24" y="22" width="40" height="70" rx="12" fill="#fff7ed" stroke="#fdba74" stroke-width="2"/>
+        <rect x="28" y="38" width="32" height="38" rx="6" fill="#ffffff"/>
+        <text x="44" y="53" text-anchor="middle" font-size="11" font-weight="800" fill="#c2410c" font-family="Fredoka, sans-serif">K</text>
+        <text x="44" y="64" text-anchor="middle" font-size="5.4" font-weight="800" fill="#9a3412" font-family="Plus Jakarta Sans, sans-serif">BAIN SATIN</text>
+        <text x="44" y="72" text-anchor="middle" font-size="5" font-weight="700" fill="#94a3b8" font-family="Plus Jakarta Sans, sans-serif">250 ml</text>
+      </svg>`;
+  }
+
+  // 5. OUAI Detox Shampoo — chic minimal matte white bottle with black pump
+  if (id === 'ouai-detox-shampoo') {
+    return `
+      <svg class="bottle-svg" viewBox="0 0 88 104" fill="none">
+        <path d="M38 11H54L56 15H38V11Z" fill="#0f172a"/>
+        <rect x="40" y="15" width="8" height="8" fill="#334155"/>
+        <rect x="24" y="23" width="40" height="69" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+        <rect x="28" y="39" width="32" height="36" rx="5" fill="#ecfdf5"/>
+        <text x="44" y="55" text-anchor="middle" font-size="9.5" font-weight="800" letter-spacing="1.2" fill="#0f172a" font-family="Plus Jakarta Sans, sans-serif">OUAI</text>
+        <text x="44" y="66" text-anchor="middle" font-size="5.5" font-weight="800" fill="#059669" font-family="Plus Jakarta Sans, sans-serif">DETOX</text>
+      </svg>`;
+  }
+
+  // 6. K18 Leave-In Repair Mask — sleek modern clinical silver-white pump
+  if (id === 'k18-repair-mask') {
+    return `
+      <svg class="bottle-svg" viewBox="0 0 88 104" fill="none">
+        <rect x="34" y="12" width="20" height="12" rx="4" fill="#334155"/>
+        <rect x="26" y="24" width="36" height="68" rx="9" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+        <text x="44" y="56" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a" font-family="Fredoka, sans-serif">K18</text>
+        <text x="44" y="68" text-anchor="middle" font-size="5.4" font-weight="800" fill="#475569" font-family="Plus Jakarta Sans, sans-serif">REPAIR MASK</text>
+        <text x="44" y="77" text-anchor="middle" font-size="5" font-weight="700" fill="#94a3b8" font-family="Plus Jakarta Sans, sans-serif">50 ml</text>
+      </svg>`;
+  }
+
+  // 7. SheaMoisture Curl Smoothie — iconic pink/gold curl jar
   if (p.bottleType === 'jar') {
     return `
-      <svg class="bottle-svg" viewBox="0 0 80 96" fill="none">
-        <rect x="18" y="30" width="44" height="11" rx="5" fill="${accent}"/>
-        <rect x="15" y="41" width="50" height="42" rx="12" fill="#ffffff" stroke="${accent}" stroke-width="2.5"/>
-        <rect x="20" y="49" width="40" height="26" rx="7" fill="${bg}"/>
-        <text x="40" y="61" text-anchor="middle" font-size="6.5" font-weight="800" fill="${accent}" font-family="Plus Jakarta Sans, sans-serif">${shortBrand}</text>
-        <text x="40" y="70" text-anchor="middle" font-size="6" font-weight="700" fill="#6f5d78" font-family="Plus Jakarta Sans, sans-serif">${p.ml}ml</text>
+      <svg class="bottle-svg" viewBox="0 0 88 104" fill="none">
+        <rect x="18" y="28" width="52" height="13" rx="6" fill="#db2777"/>
+        <rect x="15" y="40" width="58" height="48" rx="13" fill="#fff1f2" stroke="#f472b6" stroke-width="2.2"/>
+        <rect x="21" y="49" width="46" height="30" rx="7" fill="#ffffff"/>
+        <text x="44" y="62" text-anchor="middle" font-size="7" font-weight="800" fill="#be185d" font-family="Fredoka, sans-serif">SHEA</text>
+        <text x="44" y="72" text-anchor="middle" font-size="5.2" font-weight="800" fill="#9d174d" font-family="Plus Jakarta Sans, sans-serif">CURL SMOOTHIE</text>
       </svg>`;
   }
+
+  // 8. Color Wow Dream Coat — iconic silver-lavender mist spray
   if (p.bottleType === 'spray') {
     return `
-      <svg class="bottle-svg" viewBox="0 0 80 96" fill="none">
-        <rect x="33" y="10" width="14" height="14" rx="4" fill="#271a2d"/>
-        <rect x="44" y="13" width="8" height="4" rx="2" fill="${accent}"/>
-        <rect x="25" y="26" width="30" height="60" rx="10" fill="#ffffff" stroke="${accent}" stroke-width="2.5"/>
-        <rect x="29" y="38" width="22" height="36" rx="6" fill="${bg}"/>
-        <text x="40" y="54" text-anchor="middle" font-size="6.5" font-weight="800" fill="${accent}" font-family="Plus Jakarta Sans, sans-serif">${shortBrand}</text>
-        <text x="40" y="65" text-anchor="middle" font-size="6" font-weight="700" fill="#6f5d78" font-family="Plus Jakarta Sans, sans-serif">${p.ml}ml</text>
+      <svg class="bottle-svg" viewBox="0 0 88 104" fill="none">
+        <rect x="36" y="10" width="16" height="14" rx="4" fill="#1e1b4b"/>
+        <rect x="48" y="13" width="9" height="4" rx="2" fill="#7c3aed"/>
+        <rect x="26" y="25" width="36" height="67" rx="11" fill="#ede9fe" stroke="#8b5cf6" stroke-width="2.2"/>
+        <rect x="30" y="40" width="28" height="36" rx="6" fill="#ffffff"/>
+        <text x="44" y="54" text-anchor="middle" font-size="7.5" font-weight="800" fill="#5b21b6" font-family="Fredoka, sans-serif">WOW</text>
+        <text x="44" y="65" text-anchor="middle" font-size="5.2" font-weight="800" fill="#7c3aed" font-family="Plus Jakarta Sans, sans-serif">DREAM COAT</text>
       </svg>`;
   }
+
+  // 9. Tangle Teezer Brush — sleek pastel pink detangler
   if (p.bottleType === 'brush') {
     return `
-      <svg class="bottle-svg" viewBox="0 0 80 96" fill="none">
-        <rect x="22" y="14" width="36" height="46" rx="18" fill="${accent}"/>
-        <rect x="27" y="20" width="26" height="34" rx="13" fill="#ffffff" fill-opacity="0.9"/>
-        <circle cx="34" cy="29" r="2" fill="${accent}"/><circle cx="40" cy="29" r="2" fill="${accent}"/><circle cx="46" cy="29" r="2" fill="${accent}"/>
-        <circle cx="34" cy="37" r="2" fill="${accent}"/><circle cx="40" cy="37" r="2" fill="${accent}"/><circle cx="46" cy="37" r="2" fill="${accent}"/>
-        <circle cx="34" cy="45" r="2" fill="${accent}"/><circle cx="40" cy="45" r="2" fill="${accent}"/><circle cx="46" cy="45" r="2" fill="${accent}"/>
-        <rect x="35" y="58" width="10" height="28" rx="5" fill="${accent}"/>
+      <svg class="bottle-svg" viewBox="0 0 88 104" fill="none">
+        <rect x="24" y="12" width="40" height="50" rx="20" fill="#ec4899"/>
+        <rect x="29" y="18" width="30" height="38" rx="15" fill="#fdf2f8"/>
+        <circle cx="37" cy="28" r="2.2" fill="#db2777"/><circle cx="44" cy="28" r="2.2" fill="#db2777"/><circle cx="51" cy="28" r="2.2" fill="#db2777"/>
+        <circle cx="37" cy="37" r="2.2" fill="#db2777"/><circle cx="44" cy="37" r="2.2" fill="#db2777"/><circle cx="51" cy="37" r="2.2" fill="#db2777"/>
+        <circle cx="37" cy="46" r="2.2" fill="#db2777"/><circle cx="44" cy="46" r="2.2" fill="#db2777"/><circle cx="51" cy="46" r="2.2" fill="#db2777"/>
+        <rect x="38" y="60" width="12" height="32" rx="6" fill="#ec4899"/>
       </svg>`;
   }
-  if (p.bottleType === 'scrunchie') {
-    return `
-      <svg class="bottle-svg" viewBox="0 0 80 96" fill="none">
-        <circle cx="40" cy="50" r="24" stroke="${accent}" stroke-width="14" stroke-dasharray="10 4"/>
-        <circle cx="40" cy="50" r="24" stroke="${bg}" stroke-width="8" stroke-opacity="0.7"/>
-        <circle cx="40" cy="50" r="10" fill="#ffffff"/>
-      </svg>`;
-  }
-  // Default sleek pump/shampoo bottle
+
+  // 10. Slip Pure Silk Scrunchies (3-Pack)
   return `
-    <svg class="bottle-svg" viewBox="0 0 80 96" fill="none">
-      <path d="M35 12H48L51 16H35V12Z" fill="#271a2d"/>
-      <rect x="36" y="16" width="8" height="8" rx="2" fill="${accent}"/>
-      <rect x="23" y="24" width="34" height="62" rx="12" fill="#ffffff" stroke="${accent}" stroke-width="2.5"/>
-      <rect x="27" y="38" width="26" height="36" rx="7" fill="${bg}"/>
-      <text x="40" y="54" text-anchor="middle" font-size="6.5" font-weight="800" fill="${accent}" font-family="Plus Jakarta Sans, sans-serif">${shortBrand}</text>
-      <text x="40" y="65" text-anchor="middle" font-size="6" font-weight="700" fill="#6f5d78" font-family="Plus Jakarta Sans, sans-serif">${p.ml}ml</text>
+    <svg class="bottle-svg" viewBox="0 0 88 104" fill="none">
+      <circle cx="34" cy="46" r="18" stroke="#f472b6" stroke-width="11" stroke-dasharray="9 3"/>
+      <circle cx="54" cy="54" r="18" stroke="#c084fc" stroke-width="11" stroke-dasharray="9 3"/>
+      <circle cx="42" cy="64" r="16" stroke="#fbcfe8" stroke-width="10" stroke-dasharray="8 3"/>
     </svg>`;
 }
 

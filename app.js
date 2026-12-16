@@ -135,34 +135,78 @@ function updateVipUI() {
   }
 }
 
-// ==================== SHOP & CART ====================
+// ==================== SHOP, PRODUCT DETAIL SHEET & CART ====================
 function renderProductCard(product) {
   const finalPrice = getPrice(product.price);
+  const mlBadge = product.ml > 5 ? `${product.ml}ml` : product.category;
   return `
-    <div class="product-card">
+    <div class="product-card product-card-clean" onclick="openProductDetail('${product.id}')">
       <div>
-        <div class="product-thumb" style="background: ${product.color};">
+        <div class="product-thumb product-thumb-tall" style="background: ${product.color};">
+          <span class="ml-badge-corner">${mlBadge}</span>
           ${state.isVip ? '<span class="vip-tag-mini">VIP -20%</span>' : ''}
           ${renderProductIllustration(product)}
         </div>
-        <div class="product-brand-line">${product.brand} • ${product.ml > 5 ? product.ml + 'ml' : product.category}</div>
-        <div class="product-name">${product.name}</div>
+        <div class="product-brand-line">${product.brand}</div>
+        <div class="product-name product-name-clamp">${product.name}</div>
         <div class="product-meta-row">
           <span class="rating-inline">${icon('star', 'svg-xs')} ${product.rating}</span>
-          <span>${product.reviews.toLocaleString()} reviews</span>
+          <span>${product.reviews.toLocaleString()}</span>
         </div>
-        <div class="affiliate-pill">${icon('external', 'svg-xs')} ${product.affiliatePartner}</div>
-        <div class="product-desc">${product.shortDesc}</div>
+        <div class="hairtype-mini-row">
+          ${product.hairTypes.slice(0, 2).map(h => `<span class="ht-chip">${h}</span>`).join('')}
+        </div>
       </div>
-      <div class="product-bottom">
+      <div class="product-bottom" style="margin-top:8px;">
         <div class="price-stack">
           ${state.isVip ? `<span class="price-old">${formatMoney(product.price)}</span>` : ''}
           <span class="price-now ${state.isVip ? 'price-vip' : ''}">${formatMoney(finalPrice)}</span>
         </div>
-        <button class="btn btn-sm btn-primary" onclick="addToCart('${product.id}')">+ Order</button>
+        <button class="btn btn-sm btn-primary" onclick="event.stopPropagation(); addToCart('${product.id}')">+ Order</button>
       </div>
     </div>
   `;
+}
+
+function openProductDetail(productId) {
+  const p = getProduct(productId);
+  if (!p) return;
+  const finalPrice = getPrice(p.price);
+  document.getElementById('pdModalTitle').textContent = p.brand;
+  document.getElementById('pdModalBody').innerHTML = `
+    <div class="pd-hero" style="background:${p.color};">
+      ${renderProductIllustration(p)}
+    </div>
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+      <span class="product-brand-line" style="font-size:12px;">${p.brand} • ${p.category}${p.ml > 5 ? ' • ' + p.ml + 'ml' : ''}</span>
+      <span class="rating-inline">${icon('star', 'svg-xs')} ${p.rating} (${p.reviews.toLocaleString()} reviews)</span>
+    </div>
+    <h2 style="font-size:21px; margin-bottom:8px;">${p.name}</h2>
+    <div class="hairtype-mini-row" style="margin-bottom:12px;">
+      ${p.hairTypes.map(h => `<span class="ht-chip">${h}</span>`).join('')}
+      <span class="affiliate-pill" style="margin-bottom:0;">${icon('external', 'svg-xs')} ${p.affiliatePartner}</span>
+    </div>
+    <p class="muted" style="margin-bottom:12px;">${p.whyGood}</p>
+    <div class="leia-note-strip" style="margin-bottom:14px;">
+      <img src="leia-celebrate.jpg" alt="Leia Review Match" />
+      <span><strong>Review Match (${p.reviewSource}):</strong> “${p.reviewQuote}”</span>
+    </div>
+    <div class="cart-summary" style="margin-top:0;">
+      <div class="cart-row"><span>Smart Restock Estimate</span><strong>~${p.restockDays} days</strong></div>
+      <div class="cart-row">
+        <span>Price ${state.isVip ? '(VIP -20% applied)' : ''}</span>
+        <strong style="font-size:17px; color:${state.isVip ? '#db2777' : 'inherit'};">${formatMoney(finalPrice)}</strong>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-lg full-width" onclick="addToCart('${p.id}'); closeProductDetail();">
+      Add to Bag — ${formatMoney(finalPrice)}
+    </button>
+  `;
+  document.getElementById('productDetailModal').classList.remove('hidden');
+}
+
+function closeProductDetail() {
+  document.getElementById('productDetailModal').classList.add('hidden');
 }
 
 function filterShop(category, btnEl) {
@@ -368,6 +412,13 @@ function toggleRoutineStep(routineId, stepIdx) {
   renderHomeFavoriteRoutine();
 }
 
+let homeRoutineExpanded = false;
+
+function toggleHomeRoutineExpand() {
+  homeRoutineExpanded = !homeRoutineExpanded;
+  renderHomeFavoriteRoutine();
+}
+
 function renderHomeFavoriteRoutine() {
   const box = document.getElementById('homeFavoriteRoutineBox');
   const fav = getRoutine(state.favoriteRoutineId);
@@ -377,19 +428,20 @@ function renderHomeFavoriteRoutine() {
   }
 
   const completedCount = fav.steps.filter((_, i) => state.checkedSteps[`${fav.id}_${i}`]).length;
+  const stepsToShow = homeRoutineExpanded ? fav.steps : fav.steps.slice(0, 2);
 
   box.innerHTML = `
     <div class="fav-home-card">
       <div class="fav-home-top">
         <div>
           <div class="fav-badge">${icon('heartFilled', 'svg-xs')} My Favorite Routine</div>
-          <h3 style="margin-top:5px;">${fav.name}</h3>
-          <div class="muted" style="font-size:12px;">${fav.schedule} • ${completedCount}/${fav.steps.length} steps done today</div>
+          <h3 style="margin-top:5px; font-size:17px;">${fav.name}</h3>
+          <div class="muted" style="font-size:12px;">${fav.schedule} • ${completedCount}/${fav.steps.length} done today</div>
         </div>
         <img src="leia-tips.jpg" alt="Leia Routine" class="mascot-mini" />
       </div>
-      <div class="routine-checklist">
-        ${fav.steps.map((s, idx) => {
+      <div class="routine-checklist" style="margin:8px 0 10px;">
+        ${stepsToShow.map((s, idx) => {
           const isChecked = !!state.checkedSteps[`${fav.id}_${idx}`];
           return `
             <div class="routine-step-item ${isChecked ? 'checked' : ''}" onclick="toggleRoutineStep('${fav.id}', ${idx})">
@@ -399,9 +451,12 @@ function renderHomeFavoriteRoutine() {
           `;
         }).join('')}
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
         <button class="btn btn-sm btn-primary" onclick="addRoutineProductsToCart('${fav.id}')">Order Routine Bundle</button>
-        <button class="link-btn" onclick="switchTab('tips')">Change Favorite</button>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <button class="link-btn" onclick="toggleHomeRoutineExpand()">${homeRoutineExpanded ? 'Show less' : `All ${fav.steps.length} steps`}</button>
+          <button class="link-btn" onclick="switchTab('tips')">Change</button>
+        </div>
       </div>
     </div>
   `;

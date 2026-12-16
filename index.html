@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leia's Haircare App — The best products &amp; hair routines for your hair</title>
+  <link rel="icon" type="image/jpeg" href="leia-avatar-logo.jpg" />
+  <link rel="apple-touch-icon" href="leia-avatar-logo.jpg" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#ec4899" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Leia's Haircare" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-blobs" aria-hidden="true">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand" onclick="switchTab('home')">
+        <img src="leia-avatar-logo.jpg" alt="Leia's Haircare Logo" class="brand-avatar" />
+        <div>
+          <div class="brand-name">Leia's Haircare</div>
+          <div class="brand-sub">The best products &amp; hair routines for your hair</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="vipHeaderBtn" class="vip-pill" onclick="openVipModal()">
+          <span class="svg-ico svg-sm" data-icon="crown"></span>
+          <span id="vipHeaderLabel">Join VIP</span>
+        </button>
+        <button class="cart-btn" onclick="openCartModal()" aria-label="Shopping bag">
+          <span class="svg-ico" data-icon="bag"></span>
+          <span id="cartBadge" class="cart-badge hidden">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="app-main" id="appMain">
+
+      <!-- ==================== TAB 1: HOME ==================== -->
+      <section id="tab-home" class="tab-view active">
+        <div class="hero-card">
+          <div class="hero-top-row">
+            <img src="leia-avatar-logo.jpg" alt="Leia" class="hero-avatar" />
+            <div>
+              <div class="hero-badge" style="margin-bottom:4px;">Leia's Haircare App</div>
+              <div style="font-size:12px; opacity:0.9; font-weight:600;">Hi! I'm Leia — let's make your hair glow!</div>
+            </div>
+          </div>
+          <h1>Leia’s — The best products &amp; hair routines for your hair!</h1>
+          <p>Take your personal hair survey, scan your hair from 3–4 angles, and get review-matched top products &amp; routines.</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary btn-lg" onclick="openOnboarding()">
+              <span class="svg-ico svg-sm" data-icon="camera"></span>
+              Hair Survey &amp; Scan
+            </button>
+            <button class="btn btn-glass" onclick="switchTab('scanner')">
+              <span class="svg-ico svg-sm" data-icon="scan"></span>
+              Scan a Product
+            </button>
+          </div>
+        </div>
+
+        <!-- My Favorite Routine Widget (Dynamic!) -->
+        <div id="homeFavoriteRoutineBox" class="fav-routine-home"></div>
+
+        <!-- VIP Banner -->
+        <div id="homeVipBanner" class="vip-banner" onclick="openVipModal()">
+          <div class="vip-banner-left">
+            <img src="leia-celebrate.jpg" alt="Leia VIP" class="mascot-mini" />
+            <div>
+              <div class="vip-banner-title" id="homeVipTitle">Leia's VIP Club — Always 20% OFF!</div>
+              <div class="vip-banner-desc" id="homeVipDesc">Always get a discount + smart ml restock reminders.</div>
+            </div>
+          </div>
+          <span class="svg-ico svg-sm vip-arrow" data-icon="arrowRight"></span>
+        </div>
+
+        <!-- Quick Feature Cards (Custom SVG icons + Leia personality) -->
+        <div class="section-title-row">
+          <h2>Explore Leia's Studio</h2>
+        </div>
+        <div class="quick-grid">
+          <button class="quick-card qc-pink" onclick="openOnboarding()">
+            <span class="qc-icon-circle" data-icon="camera"></span>
+            <span class="qc-title">Hair Scan</span>
+            <span class="qc-sub">Survey + 4-angle scan</span>
+          </button>
+          <button class="quick-card qc-purple" onclick="switchTab('shop')">
+            <span class="qc-icon-circle" data-icon="shop"></span>
+            <span class="qc-title">Top Products</span>
+            <span class="qc-sub">Review-backed picks</span>
+          </button>
+          <button class="quick-card qc-mint" onclick="switchTab('scanner')">
+            <span class="qc-icon-circle" data-icon="scan"></span>
+            <span class="qc-title">Product Check</span>
+            <span class="qc-sub">Good or bad for you?</span>
+          </button>
+          <button class="quick-card qc-gold" onclick="switchTab('tips')">
+            <span class="qc-icon-circle" data-icon="routines"></span>
+            <span class="qc-title">Routines &amp; Tips</span>
+            <span class="qc-sub">Pick your favorite</span>
+          </button>
+        </div>
+
+        <!-- Buy Again & Reminders Widget -->
+        <div class="section-title-row">
+          <h2>Buy Again &amp; Restock Reminders</h2>
+          <button class="link-btn" onclick="switchTab('shop')">See Shop</button>
+        </div>
+        <div id="homeBuyAgainList" class="buy-again-list"></div>
+      </section>
+
+      <!-- ==================== TAB 2: SHOP ==================== -->
+      <section id="tab-shop" class="tab-view">
+        <div class="mascot-banner">
+          <img src="leia-celebrate.jpg" alt="Leia Shop" class="mascot-banner-img" />
+          <div>
+            <h1>Leia's Curated Shop</h1>
+            <p id="shopVipNote">Real top-rated haircare products matched by verified reviews. Affiliate-ready &amp; VIP discount enabled!</p>
+          </div>
+        </div>
+
+        <!-- Category Chips -->
+        <div class="chip-row" id="shopCategories">
+          <button class="chip active" onclick="filterShop('All', this)">All (10)</button>
+          <button class="chip" onclick="filterShop('Shampoo', this)">Shampoo</button>
+          <button class="chip" onclick="filterShop('Conditioner', this)">Conditioner</button>
+          <button class="chip" onclick="filterShop('Hair Oil', this)">Hair Oil</button>
+          <button class="chip" onclick="filterShop('Treatment', this)">Treatments</button>
+          <button class="chip" onclick="filterShop('Tools', this)">Tools</button>
+        </div>
+
+        <!-- Recommended Banner (appears after survey/scan) -->
+        <div id="shopRecommendedBox" class="recommended-box hidden">
+          <div class="rec-header">
+            <div>
+              <div class="rec-badge" id="recSourceBadge">Review-Matched For Your Hair</div>
+              <h3 id="recHeading">Leia's top picks for you</h3>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="addAllRecommendedToCart()">Add All</button>
+          </div>
+          <div id="shopRecommendedGrid" class="product-grid"></div>
+        </div>
+
+        <!-- All Products Grid -->
+        <div class="section-title-row">
+          <h2 id="shopGridHeading">All Top Products</h2>
+        </div>
+        <div id="shopProductGrid" class="product-grid"></div>
+
+        <!-- Buy Again & Restock Reminders -->
+        <div class="section-title-row" style="margin-top: 24px;">
+          <h2>Your Smart Restock Reminders</h2>
+        </div>
+        <div id="shopBuyAgainList" class="buy-again-list"></div>
+      </section>
+
+      <!-- ==================== TAB 3: PRODUCT SCANNER ==================== -->
+      <section id="tab-scanner" class="tab-view">
+        <div class="mascot-banner">
+          <img src="leia-detective.jpg" alt="Detective Leia" class="mascot-banner-img" />
+          <div>
+            <h1>Leia's Product Scanner</h1>
+            <p>Tell Leia about your hair, then scan a store bottle to see if it’s good for your hair or not!</p>
+          </div>
+        </div>
+
+        <!-- Step 1: Type about your hair -->
+        <div class="card">
+          <div class="step-pill">Step 1</div>
+          <h3>Tell Leia about your hair</h3>
+          <p class="muted">Type anything about your hair (curly, dry, frizzy, oily, tangled, colored) or tap tags:</p>
+          <textarea id="hairProfileInput" class="text-input" rows="2" placeholder="Example: My hair is wavy, dry at the ends, and gets frizzy..."></textarea>
+          <div class="tag-picker" id="hairQuickTags">
+            <button class="mini-tag" onclick="toggleHairTag('dry', this)">Dry</button>
+            <button class="mini-tag" onclick="toggleHairTag('oily', this)">Oily / Greasy</button>
+            <button class="mini-tag" onclick="toggleHairTag('curly', this)">Curly</button>
+            <button class="mini-tag" onclick="toggleHairTag('frizzy', this)">Frizzy</button>
+            <button class="mini-tag" onclick="toggleHairTag('tangled', this)">Tangled</button>
+            <button class="mini-tag" onclick="toggleHairTag('flakes', this)">Flakes / Itchy</button>
+            <button class="mini-tag" onclick="toggleHairTag('normal', this)">Normal</button>
+          </div>
+        </div>
+
+        <!-- Step 2: Scan a Product -->
+        <div class="card">
+          <div class="step-pill">Step 2</div>
+          <h3>Scan a bottle or barcode</h3>
+
+          <div class="scanner-viewport" id="productScannerViewport">
+            <video id="productCameraVideo" class="camera-video hidden" autoplay playsinline muted></video>
+            <div class="scanner-overlay" id="productScannerOverlay">
+              <div class="scan-frame">
+                <div class="scan-laser" id="productScanLaser"></div>
+                <img src="leia-detective.jpg" alt="Leia Scanning" class="scan-mascot-img" id="productScanImg" />
+              </div>
+              <div class="scan-status" id="productScanStatus">Leia is ready to inspect a product!</div>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="runProductScan(null)">
+              <span class="svg-ico svg-sm" data-icon="scan"></span>
+              Scan Random Bottle
+            </button>
+            <button class="btn btn-soft" id="productCamBtn" onclick="toggleProductCamera()">
+              <span class="svg-ico svg-sm" data-icon="camera"></span>
+              Use Camera
+            </button>
+          </div>
+
+          <div class="demo-scan-picks">
+            <div class="muted small-label">Or tap a bottle below to test Leia's scanner:</div>
+            <div id="scannableProductButtons" class="scan-pick-grid"></div>
+          </div>
+        </div>
+
+        <!-- Scan Result -->
+        <div id="productScanResult" class="hidden"></div>
+      </section>
+
+      <!-- ==================== TAB 4: ROUTINES & TIPS ==================== -->
+      <section id="tab-tips" class="tab-view">
+        <div class="mascot-banner">
+          <img src="leia-tips.jpg" alt="Leia Hair Advisor" class="mascot-banner-img" />
+          <div>
+            <h1>Hair Routines &amp; Tips</h1>
+            <p>Follow Leia's step-by-step routines and tap the heart to save your favorite routine to Home!</p>
+          </div>
+        </div>
+
+        <!-- Followable Hair Routines -->
+        <div class="section-title-row">
+          <h2>Follow a Hair Routine</h2>
+        </div>
+        <div id="routinesList" class="routines-list"></div>
+
+        <!-- Interactive Wash & Oil Schedule Calculator -->
+        <div class="card routine-calc-card" style="margin-top: 18px;">
+          <h3>Quick Wash &amp; Oil Schedule Helper</h3>
+          <p class="muted">Pick your hair type to see how often to wash and oil your hair:</p>
+          <div class="chip-row" id="routineTypeChips">
+            <button class="chip active" onclick="showRoutinePlan('straight', this)">Straight / Oily</button>
+            <button class="chip" onclick="showRoutinePlan('wavy', this)">Wavy</button>
+            <button class="chip" onclick="showRoutinePlan('curly', this)">Curly</button>
+            <button class="chip" onclick="showRoutinePlan('coily', this)">Coily / Dry</button>
+          </div>
+          <div id="routinePlanOutput" class="routine-output"></div>
+        </div>
+
+        <!-- Tips List -->
+        <div class="section-title-row">
+          <h2>Leia's Care Guides</h2>
+        </div>
+        <div id="tipsList" class="tips-list"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation (4 bespoke SVG tabs) -->
+    <nav class="bottom-nav bottom-nav-4">
+      <button class="nav-item active" data-tab="home" onclick="switchTab('home')">
+        <span class="nav-svg" data-icon="home"></span>
+        <span class="nav-label">Home</span>
+      </button>
+      <button class="nav-item" data-tab="shop" onclick="switchTab('shop')">
+        <span class="nav-svg" data-icon="shop"></span>
+        <span class="nav-label">Shop</span>
+      </button>
+      <button class="nav-item" data-tab="scanner" onclick="switchTab('scanner')">
+        <span class="nav-svg" data-icon="scan"></span>
+        <span class="nav-label">Scan Item</span>
+      </button>
+      <button class="nav-item" data-tab="tips" onclick="switchTab('tips')">
+        <span class="nav-svg" data-icon="routines"></span>
+        <span class="nav-label">Routines</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== VIP MODAL ==================== -->
+  <div id="vipModal" class="modal-sheet hidden">
+    <div class="sheet-card vip-sheet">
+      <div class="sheet-header">
+        <div class="sheet-title">Leia's VIP Club</div>
+        <button class="icon-close" onclick="closeVipModal()">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="vip-hero-box">
+          <img src="leia-celebrate.jpg" alt="Leia VIP" class="vip-mascot-lg" />
+          <div class="vip-big-badge">ALWAYS 20% OFF</div>
+          <h2>Never pay full price again!</h2>
+          <p>VIP members always get a discount on every product, plus automatic ml restock reminders.</p>
+        </div>
+        <ul class="vip-perks">
+          <li><strong>Always 20% OFF</strong> every shampoo, oil, mask &amp; brush</li>
+          <li><strong>Smart Buy Again Reminders</strong> based on bottle ml &amp; wash frequency</li>
+          <li><strong>1-Tap Buy Again</strong> for your favorite hair routine</li>
+          <li><strong>Review-Matched Deals</strong> curated for your exact hair type</li>
+        </ul>
+        <button id="vipToggleBtn" class="btn btn-vip btn-lg full-width" onclick="toggleVip()">
+          Activate VIP Membership (Always 20% OFF)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CART MODAL ==================== -->
+  <div id="cartModal" class="modal-sheet hidden">
+    <div class="sheet-card">
+      <div class="sheet-header">
+        <div class="sheet-title">Your Shopping Bag</div>
+        <button class="icon-close" onclick="closeCartModal()">✕</button>
+      </div>
+      <div class="sheet-body" id="cartBody"></div>
+    </div>
+  </div>
+
+  <!-- ==================== FIRST-LAUNCH ONBOARDING OVERLAY ==================== -->
+  <div id="onboardingOverlay" class="onboarding-overlay">
+    <div class="onboarding-card">
+      <div class="onboarding-top">
+        <div class="brand">
+          <img src="leia-avatar-logo.jpg" alt="Leia's Haircare Logo" class="brand-avatar brand-avatar-sm" />
+          <div class="brand-name" style="font-size:18px;">Leia's Haircare App</div>
+        </div>
+        <button class="link-btn" onclick="skipOnboarding()">Skip to App</button>
+      </div>
+      <div class="ob-progress-track">
+        <div id="obProgressBar" class="ob-progress-bar" style="width: 10%;"></div>
+      </div>
+      <div id="onboardingBody" class="onboarding-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

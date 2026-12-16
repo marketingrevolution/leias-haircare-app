@@ -1,0 +1,897 @@
+// Leia's Haircare App — Full Interactive App Logic (Zero Standard Emojis, Custom Leia Mascots, Favorite Routines & Real Products)
+
+const savedFavRoutine = localStorage.getItem('leia_favorite_routine') || 'glass-hair-routine';
+
+const state = {
+  isVip: false,
+  cart: [],
+  recommendedIds: [],
+  recommendedSource: '',
+  selectedHairTags: ['dry', 'frizzy'],
+  favoriteRoutineId: savedFavRoutine,
+  checkedSteps: JSON.parse(localStorage.getItem('leia_checked_steps') || '{}'),
+  buyAgainItems: [
+    { id: 'kerastase-bain-satin', daysLeft: 4, reminderOn: true, ml: 250, washesPerWeek: 3 },
+    { id: 'gisou-honey-oil', daysLeft: 18, reminderOn: true, ml: 50, washesPerWeek: 2 }
+  ],
+  streams: {
+    productCam: null
+  }
+};
+
+const onboardingState = {
+  step: 'survey', // survey | photos | thinking | results
+  questionIdx: 0,
+  answers: {},
+  tags: [],
+  mlPerWash: 12,
+  washesPerWeek: 3,
+  photos: { front: false, left: false, right: false, back: false }
+};
+
+// ==================== HELPERS ====================
+function icon(name, sizeClass = 'svg-sm') {
+  return `<span class="svg-ico ${sizeClass}">${ICONS[name] || ''}</span>`;
+}
+
+function hydrateStaticIcons() {
+  document.querySelectorAll('[data-icon]').forEach(el => {
+    const key = el.getAttribute('data-icon');
+    if (ICONS[key]) el.innerHTML = ICONS[key];
+  });
+}
+
+function getProduct(id) {
+  return PRODUCTS.find(p => p.id === id);
+}
+
+function getRoutine(id) {
+  return HAIR_ROUTINES.find(r => r.id === id);
+}
+
+function getPrice(price) {
+  return state.isVip ? +(price * 0.8).toFixed(2) : price;
+}
+
+function formatMoney(num) {
+  return '€' + num.toFixed(2);
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+}
+
+function stopStream(key) {
+  if (state.streams[key]) {
+    state.streams[key].getTracks().forEach(t => t.stop());
+    state.streams[key] = null;
+  }
+}
+
+// ==================== NAVIGATION ====================
+function switchTab(tabName) {
+  document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+
+  const target = document.getElementById('tab-' + tabName);
+  if (target) target.classList.add('active');
+
+  const navBtn = document.querySelector(`.nav-item[data-tab="${tabName}"]`);
+  if (navBtn) navBtn.classList.add('active');
+
+  document.getElementById('appMain').scrollTop = 0;
+
+  if (tabName !== 'scanner') {
+    stopStream('productCam');
+    const vid = document.getElementById('productCameraVideo');
+    if (vid) vid.classList.add('hidden');
+  }
+}
+
+// ==================== VIP ====================
+function openVipModal() {
+  document.getElementById('vipModal').classList.remove('hidden');
+  updateVipUI();
+}
+function closeVipModal() {
+  document.getElementById('vipModal').classList.add('hidden');
+}
+
+function toggleVip() {
+  state.isVip = !state.isVip;
+  updateVipUI();
+  renderShop('All');
+  renderBuyAgain();
+  showToast(state.isVip ? 'VIP Active! Always 20% OFF applied everywhere!' : 'VIP paused — standard prices shown.');
+  closeVipModal();
+}
+
+function updateVipUI() {
+  const pill = document.getElementById('vipHeaderBtn');
+  const label = document.getElementById('vipHeaderLabel');
+  const toggleBtn = document.getElementById('vipToggleBtn');
+  const homeTitle = document.getElementById('homeVipTitle');
+  const homeDesc = document.getElementById('homeVipDesc');
+  const shopNote = document.getElementById('shopVipNote');
+
+  if (state.isVip) {
+    pill.classList.add('active');
+    label.textContent = 'VIP -20%';
+    toggleBtn.textContent = 'VIP Active (20% OFF Everything) — Tap to Turn Off';
+    homeTitle.textContent = "Leia's VIP Active — Always 20% OFF!";
+    homeDesc.textContent = 'Your 20% discount & smart ml restock reminders are active.';
+    shopNote.textContent = 'VIP Discount Active! Every product below already shows your 20% OFF price.';
+  } else {
+    pill.classList.remove('active');
+    label.textContent = 'Join VIP';
+    toggleBtn.textContent = 'Activate VIP Membership (Always 20% OFF)';
+    homeTitle.textContent = "Leia's VIP Club — Always 20% OFF!";
+    homeDesc.textContent = 'Always get a discount + smart ml restock reminders.';
+    shopNote.textContent = 'Real top-rated haircare products matched by verified reviews. Affiliate-ready & VIP discount enabled!';
+  }
+}
+
+// ==================== SHOP & CART ====================
+function renderProductCard(product) {
+  const finalPrice = getPrice(product.price);
+  return `
+    <div class="product-card">
+      <div>
+        <div class="product-thumb" style="background: ${product.color};">
+          ${state.isVip ? '<span class="vip-tag-mini">VIP -20%</span>' : ''}
+          ${renderProductIllustration(product)}
+        </div>
+        <div class="product-brand-line">${product.brand} • ${product.ml > 5 ? product.ml + 'ml' : product.category}</div>
+        <div class="product-name">${product.name}</div>
+        <div class="product-meta-row">
+          <span class="rating-inline">${icon('star', 'svg-xs')} ${product.rating}</span>
+          <span>${product.reviews.toLocaleString()} reviews</span>
+        </div>
+        <div class="affiliate-pill">${icon('external', 'svg-xs')} ${product.affiliatePartner}</div>
+        <div class="product-desc">${product.shortDesc}</div>
+      </div>
+      <div class="product-bottom">
+        <div class="price-stack">
+          ${state.isVip ? `<span class="price-old">${formatMoney(product.price)}</span>` : ''}
+          <span class="price-now ${state.isVip ? 'price-vip' : ''}">${formatMoney(finalPrice)}</span>
+        </div>
+        <button class="btn btn-sm btn-primary" onclick="addToCart('${product.id}')">+ Order</button>
+      </div>
+    </div>
+  `;
+}
+
+function filterShop(category, btnEl) {
+  if (btnEl) {
+    document.querySelectorAll('#shopCategories .chip').forEach(c => c.classList.remove('active'));
+    btnEl.classList.add('active');
+  }
+  renderShop(category);
+}
+
+function renderShop(category = 'All') {
+  const list = category === 'All' ? PRODUCTS : PRODUCTS.filter(p => p.category === category);
+  document.getElementById('shopGridHeading').textContent = category === 'All' ? 'All Top Products' : category;
+  document.getElementById('shopProductGrid').innerHTML = list.map(renderProductCard).join('');
+
+  const recBox = document.getElementById('shopRecommendedBox');
+  if (state.recommendedIds.length > 0) {
+    recBox.classList.remove('hidden');
+    document.getElementById('recSourceBadge').textContent = `Review-Matched • ${state.recommendedSource}`;
+    const recProducts = state.recommendedIds.map(getProduct).filter(Boolean);
+    document.getElementById('shopRecommendedGrid').innerHTML = recProducts.map(renderProductCard).join('');
+  } else {
+    recBox.classList.add('hidden');
+  }
+}
+
+function addToCart(productId) {
+  const existing = state.cart.find(c => c.id === productId);
+  if (existing) existing.qty += 1;
+  else state.cart.push({ id: productId, qty: 1 });
+  updateCartBadge();
+  const prod = getProduct(productId);
+  showToast(`Added ${prod.brand} ${prod.name} to bag!`);
+}
+
+function addAllRecommendedToCart() {
+  state.recommendedIds.forEach(id => addToCart(id));
+  showToast('Added all review-matched products to your bag!');
+}
+
+function addRoutineProductsToCart(routineId) {
+  const r = getRoutine(routineId);
+  if (!r) return;
+  r.productIds.forEach(id => addToCart(id));
+  showToast(`Added all ${r.productIds.length} products from "${r.name}"!`);
+}
+
+function updateCartBadge() {
+  const total = state.cart.reduce((s, c) => s + c.qty, 0);
+  const badge = document.getElementById('cartBadge');
+  badge.textContent = total;
+  badge.classList.toggle('hidden', total === 0);
+}
+
+function openCartModal() {
+  document.getElementById('cartModal').classList.remove('hidden');
+  renderCart();
+}
+function closeCartModal() {
+  document.getElementById('cartModal').classList.add('hidden');
+}
+
+function renderCart() {
+  const body = document.getElementById('cartBody');
+  if (state.cart.length === 0) {
+    body.innerHTML = `
+      <div style="text-align:center; padding: 14px 8px;">
+        <div class="leia-mascot-stage leia-impatient-anim">
+          <img src="leia-impatient.jpg" alt="Leia waiting for your picks" />
+        </div>
+        <div class="leia-speech">"Hellooo? Your bag is still empty!"</div>
+        <h3>Ready to pick your hair favorites?</h3>
+        <p class="muted" style="margin: 6px 0 16px;">Browse Leia's top review-matched products or take the Hair Survey first.</p>
+        <button class="btn btn-primary" onclick="closeCartModal(); switchTab('shop');">Browse Leia's Shop</button>
+      </div>
+    `;
+    return;
+  }
+
+  let subtotal = 0;
+  const itemsHtml = state.cart.map(item => {
+    const p = getProduct(item.id);
+    const lineOrig = p.price * item.qty;
+    subtotal += lineOrig;
+    return `
+      <div class="cart-item">
+        <div class="ba-left">
+          <div class="ba-emoji" style="background:${p.color}; padding:4px;">${renderProductIllustration(p)}</div>
+          <div>
+            <div class="product-brand-line">${p.brand} • ${p.affiliatePartner}</div>
+            <div class="ba-name">${p.name}</div>
+            <div class="muted">${formatMoney(getPrice(p.price))} × ${item.qty}</div>
+          </div>
+        </div>
+        <button class="icon-close" onclick="removeFromCart('${p.id}')">✕</button>
+      </div>
+    `;
+  }).join('');
+
+  const discount = state.isVip ? +(subtotal * 0.2).toFixed(2) : 0;
+  const total = +(subtotal - discount).toFixed(2);
+
+  body.innerHTML = `
+    ${itemsHtml}
+    <div class="cart-summary">
+      <div class="cart-row"><span>Subtotal</span><span>${formatMoney(subtotal)}</span></div>
+      ${state.isVip
+        ? `<div class="cart-row" style="color:#db2777; font-weight:700;"><span>VIP Always Discount (20%)</span><span>-${formatMoney(discount)}</span></div>`
+        : `<div class="cart-row" style="color:#9333ea; font-size:12.5px;"><span>Join VIP to save ${formatMoney(subtotal * 0.2)}!</span><button class="link-btn" onclick="closeCartModal(); openVipModal();">Join VIP</button></div>`
+      }
+      <div class="cart-row cart-total"><span>Total</span><span>${formatMoney(total)}</span></div>
+    </div>
+    <p class="muted" style="font-size:11.5px; margin-bottom:10px; text-align:center;">
+      Affiliate-ready checkout demo: in production each product links directly to Amazon, Bol.com or Douglas with Leia's partner ID.
+    </p>
+    <button class="btn btn-primary btn-lg full-width" onclick="checkoutCart()">Order Now &amp; Activate Restock Reminders</button>
+  `;
+}
+
+function removeFromCart(productId) {
+  state.cart = state.cart.filter(c => c.id !== productId);
+  updateCartBadge();
+  renderCart();
+}
+
+function checkoutCart() {
+  state.cart.forEach(item => {
+    const p = getProduct(item.id);
+    if (!state.buyAgainItems.some(b => b.id === item.id)) {
+      state.buyAgainItems.unshift({
+        id: item.id,
+        daysLeft: p.restockDays,
+        reminderOn: true,
+        ml: p.ml,
+        washesPerWeek: onboardingState.washesPerWeek || 3
+      });
+    }
+  });
+  state.cart = [];
+  updateCartBadge();
+  renderBuyAgain();
+  closeCartModal();
+  showToast('Order placed! Leia set your automatic ml restock reminders!');
+}
+
+// ==================== BUY AGAIN & REMINDERS ====================
+function renderBuyAgain() {
+  const html = state.buyAgainItems.map(item => {
+    const p = getProduct(item.id);
+    if (!p) return '';
+    const dueSoon = item.daysLeft <= 5;
+    return `
+      <div class="buy-again-card">
+        <div class="ba-left">
+          <div class="ba-emoji" style="background:${p.color}; padding:4px;">${renderProductIllustration(p)}</div>
+          <div>
+            <div class="product-brand-line">${p.brand}</div>
+            <div class="ba-name">${p.name}</div>
+            <div class="ba-reminder ${dueSoon ? 'due' : ''}">
+              ${icon('clock', 'svg-xs')}
+              ${dueSoon ? `Almost out! Buy again in ${item.daysLeft} days` : `Restock reminder in ${item.daysLeft} days (${item.ml}ml)`}
+            </div>
+          </div>
+        </div>
+        <div class="ba-actions">
+          <button class="btn btn-sm btn-primary" onclick="addToCart('${p.id}')">Buy Again</button>
+          <button class="reminder-toggle ${item.reminderOn ? 'on' : ''}" onclick="toggleReminder('${p.id}')">
+            ${icon('bell', 'svg-xs')} ${item.reminderOn ? 'ON' : 'Muted'}
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('homeBuyAgainList').innerHTML = html;
+  document.getElementById('shopBuyAgainList').innerHTML = html;
+}
+
+function toggleReminder(productId) {
+  const item = state.buyAgainItems.find(b => b.id === productId);
+  if (item) {
+    item.reminderOn = !item.reminderOn;
+    renderBuyAgain();
+    showToast(item.reminderOn ? 'Smart restock reminder turned ON!' : 'Reminder paused.');
+  }
+}
+
+// ==================== FAVORITE HAIR ROUTINES ====================
+function setFavoriteRoutine(routineId) {
+  state.favoriteRoutineId = routineId;
+  localStorage.setItem('leia_favorite_routine', routineId);
+  renderRoutines();
+  renderHomeFavoriteRoutine();
+  const r = getRoutine(routineId);
+  showToast(`Saved "${r.name}" as your Favorite Routine!`);
+}
+
+function toggleRoutineStep(routineId, stepIdx) {
+  const key = `${routineId}_${stepIdx}`;
+  state.checkedSteps[key] = !state.checkedSteps[key];
+  localStorage.setItem('leia_checked_steps', JSON.stringify(state.checkedSteps));
+  renderRoutines();
+  renderHomeFavoriteRoutine();
+}
+
+function renderHomeFavoriteRoutine() {
+  const box = document.getElementById('homeFavoriteRoutineBox');
+  const fav = getRoutine(state.favoriteRoutineId);
+  if (!fav) {
+    box.innerHTML = '';
+    return;
+  }
+
+  const completedCount = fav.steps.filter((_, i) => state.checkedSteps[`${fav.id}_${i}`]).length;
+
+  box.innerHTML = `
+    <div class="fav-home-card">
+      <div class="fav-home-top">
+        <div>
+          <div class="fav-badge">${icon('heartFilled', 'svg-xs')} My Favorite Routine</div>
+          <h3 style="margin-top:5px;">${fav.name}</h3>
+          <div class="muted" style="font-size:12px;">${fav.schedule} • ${completedCount}/${fav.steps.length} steps done today</div>
+        </div>
+        <img src="leia-tips.jpg" alt="Leia Routine" class="mascot-mini" />
+      </div>
+      <div class="routine-checklist">
+        ${fav.steps.map((s, idx) => {
+          const isChecked = !!state.checkedSteps[`${fav.id}_${idx}`];
+          return `
+            <div class="routine-step-item ${isChecked ? 'checked' : ''}" onclick="toggleRoutineStep('${fav.id}', ${idx})">
+              <span class="step-checkbox">${isChecked ? icon('check', 'svg-xs') : ''}</span>
+              <span>${s}</span>
+            </div>
+          `;
+        }).join('')}
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <button class="btn btn-sm btn-primary" onclick="addRoutineProductsToCart('${fav.id}')">Order Routine Bundle</button>
+        <button class="link-btn" onclick="switchTab('tips')">Change Favorite</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderRoutines() {
+  const list = document.getElementById('routinesList');
+  list.innerHTML = HAIR_ROUTINES.map(r => {
+    const isFav = state.favoriteRoutineId === r.id;
+    const bundleProducts = r.productIds.map(getProduct).filter(Boolean);
+    return `
+      <div class="routine-card ${isFav ? 'is-fav' : ''}">
+        <div class="routine-head">
+          <div>
+            <div class="tip-cat">${r.bestFor}</div>
+            <div class="tip-title">${r.name}</div>
+          </div>
+          <button class="fav-toggle-btn ${isFav ? 'active' : ''}" onclick="setFavoriteRoutine('${r.id}')">
+            ${icon(isFav ? 'heartFilled' : 'heart', 'svg-xs')}
+            ${isFav ? 'My Favorite' : 'Set Favorite'}
+          </button>
+        </div>
+
+        <div class="routine-meta">
+          <span class="routine-chip">${r.schedule}</span>
+          <span class="routine-chip">${r.duration}</span>
+        </div>
+
+        <div class="leia-note-strip">
+          <img src="leia-tips.jpg" alt="Leia Tip" />
+          <span><strong>Leia says:</strong> “${r.leiaNote}”</span>
+        </div>
+
+        <div class="routine-checklist">
+          ${r.steps.map((s, idx) => {
+            const isChecked = !!state.checkedSteps[`${r.id}_${idx}`];
+            return `
+              <div class="routine-step-item ${isChecked ? 'checked' : ''}" onclick="toggleRoutineStep('${r.id}', ${idx})">
+                <span class="step-checkbox">${isChecked ? icon('check', 'svg-xs') : ''}</span>
+                <span>${s}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <div class="muted" style="font-size:11.5px;">
+            Uses: ${bundleProducts.map(p => `<strong>${p.brand}</strong>`).join(' + ')}
+          </div>
+          <button class="btn btn-sm btn-soft" onclick="addRoutineProductsToCart('${r.id}')">+ Add ${bundleProducts.length} Routine Products</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ==================== PRODUCT SCANNER (DETECTIVE LEIA) ====================
+function initProductScanner() {
+  const container = document.getElementById('scannableProductButtons');
+  container.innerHTML = SCANNABLE_PRODUCTS.map(sp => `
+    <button class="scan-pick-btn" onclick="runProductScan('${sp.id}')">${sp.name}</button>
+  `).join('');
+
+  document.querySelectorAll('#hairQuickTags .mini-tag').forEach(btn => {
+    if (btn.textContent.toLowerCase().includes('dry') || btn.textContent.toLowerCase().includes('frizzy')) {
+      btn.classList.add('active');
+    }
+  });
+}
+
+function toggleHairTag(tag, btn) {
+  btn.classList.toggle('active');
+  if (state.selectedHairTags.includes(tag)) {
+    state.selectedHairTags = state.selectedHairTags.filter(t => t !== tag);
+  } else {
+    state.selectedHairTags.push(tag);
+  }
+}
+
+async function toggleProductCamera() {
+  const vid = document.getElementById('productCameraVideo');
+  if (state.streams.productCam) {
+    stopStream('productCam');
+    vid.classList.add('hidden');
+    document.getElementById('productCamBtn').innerHTML = `${icon('camera')} Use Camera`;
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    state.streams.productCam = stream;
+    vid.srcObject = stream;
+    vid.classList.remove('hidden');
+    document.getElementById('productCamBtn').textContent = 'Stop Camera';
+  } catch {
+    showToast('Camera unavailable — tap any bottle below to scan!');
+  }
+}
+
+function runProductScan(scanId) {
+  const vp = document.getElementById('productScannerViewport');
+  const status = document.getElementById('productScanStatus');
+  const imgEl = document.getElementById('productScanImg');
+
+  const product = scanId
+    ? SCANNABLE_PRODUCTS.find(p => p.id === scanId)
+    : SCANNABLE_PRODUCTS[Math.floor(Math.random() * SCANNABLE_PRODUCTS.length)];
+
+  vp.classList.add('scanning');
+  imgEl.src = 'leia-impatient.jpg';
+  status.textContent = `Leia is checking ingredients of ${product.name}...`;
+
+  setTimeout(() => {
+    vp.classList.remove('scanning');
+    imgEl.src = 'leia-detective.jpg';
+    status.textContent = `Checked: ${product.name}`;
+    showProductVerdict(product);
+  }, 1200);
+}
+
+function showProductVerdict(scanned) {
+  const typed = (document.getElementById('hairProfileInput').value || '').toLowerCase();
+  const profileTokens = new Set([...state.selectedHairTags]);
+  ['dry', 'oily', 'greasy', 'curly', 'frizzy', 'tangled', 'knots', 'flakes', 'dandruff', 'itchy', 'normal', 'wavy', 'damaged', 'fine'].forEach(word => {
+    if (typed.includes(word)) profileTokens.add(word);
+  });
+  if (profileTokens.size === 0) profileTokens.add('normal');
+
+  let badHits = 0;
+  let goodHits = 0;
+  profileTokens.forEach(t => {
+    if (scanned.badFor.includes(t)) badHits++;
+    if (scanned.goodFor.includes(t)) goodHits++;
+  });
+
+  const isGood = badHits === 0 || goodHits > badHits;
+  const altProduct = getProduct(scanned.betterAlternativeId);
+
+  const resEl = document.getElementById('productScanResult');
+  resEl.classList.remove('hidden');
+  resEl.innerHTML = `
+    <div class="verdict-card ${isGood ? 'verdict-good' : 'verdict-bad'}">
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:10px;">
+        <img src="${isGood ? 'leia-celebrate.jpg' : 'leia-impatient.jpg'}" alt="Leia Verdict" class="mascot-mini" />
+        <div>
+          <div class="verdict-badge" style="margin-bottom:4px;">
+            ${icon(isGood ? 'shieldCheck' : 'alert', 'svg-xs')}
+            ${isGood ? 'GOOD FOR YOUR HAIR!' : 'NOT GOOD FOR YOUR HAIR'}
+          </div>
+          <h3>${scanned.name}</h3>
+        </div>
+      </div>
+      <p style="font-size:13.5px; line-height:1.45;">
+        ${isGood ? scanned.reasonGood : scanned.reasonBad}
+      </p>
+      <div class="ingredient-pills">
+        ${scanned.ingredients.map(i => `<span class="ing-pill">${i}</span>`).join('')}
+      </div>
+      ${!isGood && altProduct ? `
+        <div style="margin-top:12px; background:#fff; border-radius:16px; padding:12px;">
+          <div class="small-label" style="color:#db2777;">Leia recommends this better match instead:</div>
+          <div class="ba-left" style="justify-content:space-between;">
+            <div class="ba-left">
+              <div class="ba-emoji" style="background:${altProduct.color}; padding:4px;">${renderProductIllustration(altProduct)}</div>
+              <div>
+                <div class="product-brand-line">${altProduct.brand}</div>
+                <div class="ba-name">${altProduct.name}</div>
+                <div class="muted">${formatMoney(getPrice(altProduct.price))}</div>
+              </div>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="addToCart('${altProduct.id}')">+ Order</button>
+          </div>
+        </div>
+      ` : ''}
+    </div>
+  `;
+  resEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ==================== HAIR TIPS & SCHEDULE HELPER ====================
+const ROUTINE_PLANS = {
+  straight: { wash: '3–4× per week', oil: '1× per week (30 min)', extra: 'Use OUAI Detox once a week if roots get oily.' },
+  wavy: { wash: '2–3× per week', oil: '1–2× per week (1 hr)', extra: 'Squeeze dry with a cotton T-shirt and use Color Wow Dream Coat for waves.' },
+  curly: { wash: '1–2× per week', oil: '2× per week (1–2 hrs)', extra: 'Detangle in the shower with SheaMoisture Smoothie & sleep in a silk scrunchie.' },
+  coily: { wash: '1× per week', oil: '2–3× per week + ends', extra: 'Deep Olaplex or K18 repair every week keeps curls soft and bouncy.' }
+};
+
+function showRoutinePlan(type, btn) {
+  if (btn) {
+    document.querySelectorAll('#routineTypeChips .chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  const p = ROUTINE_PLANS[type];
+  document.getElementById('routinePlanOutput').innerHTML = `
+    <div class="routine-stat">
+      <div class="routine-stat-label">${icon('droplet', 'svg-xs')} Wash Hair</div>
+      <div class="routine-stat-val">${p.wash}</div>
+    </div>
+    <div class="routine-stat">
+      <div class="routine-stat-label">${icon('sparkle', 'svg-xs')} Oil Your Hair</div>
+      <div class="routine-stat-val">${p.oil}</div>
+    </div>
+    <div class="routine-stat" style="grid-column: span 2;">
+      <div class="routine-stat-label">Leia's Pro Tip</div>
+      <div style="font-size:13px; margin-top:3px;">${p.extra}</div>
+    </div>
+  `;
+}
+
+function renderTips() {
+  showRoutinePlan('straight');
+  document.getElementById('tipsList').innerHTML = HAIR_TIPS.map(tip => `
+    <div class="tip-card">
+      <div class="tip-top">
+        <div class="tip-icon" style="background:${tip.color}; color:${tip.accent};">${icon('droplet')}</div>
+        <div>
+          <div class="tip-cat">${tip.category}</div>
+          <div class="tip-title">${tip.title}</div>
+        </div>
+      </div>
+      <p class="muted">${tip.summary}</p>
+      <ul class="tip-steps">
+        ${tip.steps.map(s => `<li>${s}</li>`).join('')}
+      </ul>
+    </div>
+  `).join('');
+}
+
+// ==================== FIRST-LAUNCH ONBOARDING (WITH DUOLINGO-STYLE LEIA!) ====================
+function openOnboarding() {
+  onboardingState.step = 'survey';
+  onboardingState.questionIdx = 0;
+  onboardingState.answers = {};
+  onboardingState.tags = [];
+  onboardingState.photos = { front: false, left: false, right: false, back: false };
+  document.getElementById('onboardingOverlay').classList.remove('hidden');
+  renderOnboarding();
+}
+
+function skipOnboarding() {
+  document.getElementById('onboardingOverlay').classList.add('hidden');
+}
+
+function renderOnboarding() {
+  const body = document.getElementById('onboardingBody');
+  const bar = document.getElementById('obProgressBar');
+
+  if (onboardingState.step === 'survey') {
+    const q = ONBOARDING_SURVEY[onboardingState.questionIdx];
+    const pct = Math.round(((onboardingState.questionIdx + 1) / (ONBOARDING_SURVEY.length + 3)) * 100);
+    bar.style.width = pct + '%';
+
+    const surveyMascot = onboardingState.questionIdx % 2 === 0 ? 'leia-avatar-logo.jpg' : 'leia-tips.jpg';
+
+    body.innerHTML = `
+      <div style="text-align:center;">
+        <div class="step-pill">Question ${onboardingState.questionIdx + 1} of ${ONBOARDING_SURVEY.length}</div>
+        <div class="leia-mascot-stage" style="width:88px;height:88px;margin-top:8px;">
+          <img src="${surveyMascot}" alt="Leia asking" />
+        </div>
+        <h2>${q.question}</h2>
+        <p class="muted" style="margin-top:6px;">${q.subtitle}</p>
+      </div>
+      <div class="quiz-options">
+        ${q.options.map((opt, idx) => `
+          <button class="quiz-opt-btn" onclick="answerOnboarding(${idx})">${opt.label}</button>
+        `).join('')}
+      </div>
+    `;
+  } else if (onboardingState.step === 'photos') {
+    bar.style.width = '82%';
+    const requiredDone = onboardingState.photos.front && onboardingState.photos.left && onboardingState.photos.right;
+
+    body.innerHTML = `
+      <div style="text-align:center;">
+        <div class="step-pill">Final Step • Hair Photos</div>
+        <div class="leia-mascot-stage" style="width:88px;height:88px;margin-top:6px;">
+          <img src="leia-detective.jpg" alt="Detective Leia" />
+        </div>
+        <h2>Take your hair photos</h2>
+        <p class="muted" style="margin-top:5px;">
+          Capture Front, Left &amp; Right so Leia can inspect your hair. The Back view is <strong>optional</strong> (ask someone to help or skip it!).
+        </p>
+      </div>
+
+      <div class="angle-grid">
+        <button class="angle-card ${onboardingState.photos.front ? 'captured' : ''}" onclick="captureAngle('front')">
+          <span class="angle-svg-badge">${icon(onboardingState.photos.front ? 'check' : 'camera')}</span>
+          <span class="angle-title">Front View</span>
+          <span class="angle-tag ${onboardingState.photos.front ? 'done' : ''}">${onboardingState.photos.front ? 'Captured' : 'Required'}</span>
+        </button>
+        <button class="angle-card ${onboardingState.photos.left ? 'captured' : ''}" onclick="captureAngle('left')">
+          <span class="angle-svg-badge">${icon(onboardingState.photos.left ? 'check' : 'camera')}</span>
+          <span class="angle-title">Left Side</span>
+          <span class="angle-tag ${onboardingState.photos.left ? 'done' : ''}">${onboardingState.photos.left ? 'Captured' : 'Required'}</span>
+        </button>
+        <button class="angle-card ${onboardingState.photos.right ? 'captured' : ''}" onclick="captureAngle('right')">
+          <span class="angle-svg-badge">${icon(onboardingState.photos.right ? 'check' : 'camera')}</span>
+          <span class="angle-title">Right Side</span>
+          <span class="angle-tag ${onboardingState.photos.right ? 'done' : ''}">${onboardingState.photos.right ? 'Captured' : 'Required'}</span>
+        </button>
+        <button class="angle-card ${onboardingState.photos.back ? 'captured' : ''}" onclick="captureAngle('back')">
+          <span class="angle-svg-badge">${icon(onboardingState.photos.back ? 'check' : 'camera')}</span>
+          <span class="angle-title">Back View</span>
+          <span class="angle-tag ${onboardingState.photos.back ? 'done' : 'optional'}">${onboardingState.photos.back ? 'Captured' : 'Optional'}</span>
+        </button>
+      </div>
+
+      <div class="btn-row" style="flex-direction:column;">
+        <button class="btn btn-primary btn-lg full-width" ${requiredDone ? '' : 'style="opacity:0.55;"'} onclick="finishPhotoStep()">
+          ${requiredDone ? 'Analyze My Hair & Match Reviews' : 'Tap Front, Left & Right photos above first'}
+        </button>
+        <button class="btn btn-soft full-width" onclick="captureAllRequiredDemo()">Quick Demo: Capture Front, Left &amp; Right</button>
+      </div>
+    `;
+  } else if (onboardingState.step === 'thinking') {
+    bar.style.width = '94%';
+    const hairLabel = `${onboardingState.answers.hairType || 'Wavy'}, ${onboardingState.answers.hairLength || 'Medium'}, ${onboardingState.answers.hairColor || 'Blonde'}`;
+
+    body.innerHTML = `
+      <div class="thinking-box">
+        <div class="leia-mascot-stage leia-impatient-anim">
+          <img src="leia-impatient.jpg" alt="Leia impatiently waiting" />
+        </div>
+        <div class="leia-speech" id="leiaWaitQuote">"Come on computer, hurry up! Checking reviews..."</div>
+        <h2>Analyzing your hair...</h2>
+        <p class="muted" style="margin-top:4px;">Searching verified product reviews for <strong>${hairLabel}</strong> hair!</p>
+        <div class="thinking-steps">
+          <div class="thinking-step active" id="ts-1">Analyzing texture, length &amp; shine from your photos...</div>
+          <div class="thinking-step" id="ts-2">Scanning 14,200+ Amazon, Bol.com &amp; Douglas reviews...</div>
+          <div class="thinking-step" id="ts-3">Filtering reviews from people with your exact hair type...</div>
+          <div class="thinking-step" id="ts-4">Building your personal routine &amp; ml restock schedule...</div>
+        </div>
+      </div>
+    `;
+    runThinkingSequence();
+  } else if (onboardingState.step === 'results') {
+    bar.style.width = '100%';
+    const picks = computeOnboardingRecommendations();
+    state.recommendedIds = picks.map(p => p.id);
+    state.recommendedSource = `${onboardingState.answers.hairType || 'Your'} Hair Reviews`;
+    renderShop('All');
+
+    const hType = onboardingState.answers.hairType || 'Wavy';
+    const hLen = onboardingState.answers.hairLength || 'Medium';
+    const hCol = onboardingState.answers.hairColor || 'Blonde';
+    const goal = onboardingState.answers.goal || 'Healthy Shine';
+    const daysShampoo = Math.max(14, Math.round(250 / (onboardingState.mlPerWash * (onboardingState.washesPerWeek / 7))));
+
+    body.innerHTML = `
+      <div style="text-align:center;">
+        <div class="leia-mascot-stage" style="width:94px;height:94px;">
+          <img src="leia-celebrate.jpg" alt="Leia celebrating your results" />
+        </div>
+        <div class="leia-speech">"Yay! I found your highest-rated matches!"</div>
+        <h2>Your Review-Matched Picks</h2>
+        <div class="profile-summary-pills">
+          <span class="profile-pill">${hType}</span>
+          <span class="profile-pill">${hLen}</span>
+          <span class="profile-pill">${hCol}</span>
+          <span class="profile-pill">${goal}</span>
+        </div>
+        <p class="muted" style="margin-bottom:14px;">
+          Matched from verified positive reviews by people with <strong>${hType.toLowerCase()}, ${hLen.toLowerCase()}</strong> hair. A 250ml bottle lasts <strong>~${daysShampoo} days</strong> — Leia will remind you 7 days before it runs out!
+        </p>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:16px;">
+        ${picks.map((p, idx) => `
+          <div class="card" style="margin-bottom:0; padding:13px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+              <div class="ba-left">
+                <div class="ba-emoji" style="background:${p.color}; width:48px; height:48px; padding:4px;">${renderProductIllustration(p)}</div>
+                <div>
+                  <div class="product-brand-line">${p.brand} • ${p.affiliatePartner}</div>
+                  <div style="font-weight:800; font-size:13.5px;">${p.name}</div>
+                  <div class="review-match-pill">${icon('star', 'svg-xs')} ${p.rating}/5 • ${97 - idx * 2}% Match (${p.reviews.toLocaleString()} reviews)</div>
+                </div>
+              </div>
+              <button class="btn btn-sm btn-primary" onclick="addToCart('${p.id}')">+ Order</button>
+            </div>
+            <p class="muted" style="font-size:12px; margin-top:6px;">
+              “${p.reviewQuote}”
+            </p>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="btn-row" style="flex-direction:column;">
+        <button class="btn btn-primary btn-lg full-width" onclick="completeOnboardingToApp('shop')">Open Leia's Curated Shop</button>
+        <button class="btn btn-soft full-width" onclick="completeOnboardingToApp('tips')">Pick My Favorite Hair Routine</button>
+      </div>
+    `;
+  }
+}
+
+function answerOnboarding(optionIdx) {
+  const q = ONBOARDING_SURVEY[onboardingState.questionIdx];
+  const opt = q.options[optionIdx];
+  onboardingState.answers[q.id] = opt.value;
+  if (opt.tags) onboardingState.tags.push(...opt.tags);
+  if (opt.mlPerWash) onboardingState.mlPerWash = opt.mlPerWash;
+  if (q.id === 'washesPerWeek') onboardingState.washesPerWeek = opt.value;
+
+  if (onboardingState.questionIdx < ONBOARDING_SURVEY.length - 1) {
+    onboardingState.questionIdx += 1;
+  } else {
+    onboardingState.step = 'photos';
+  }
+  renderOnboarding();
+}
+
+function captureAngle(angle) {
+  onboardingState.photos[angle] = true;
+  showToast(`${angle.charAt(0).toUpperCase() + angle.slice(1)} photo captured!`);
+  renderOnboarding();
+}
+
+function captureAllRequiredDemo() {
+  onboardingState.photos.front = true;
+  onboardingState.photos.left = true;
+  onboardingState.photos.right = true;
+  showToast('Front, Left & Right photos captured!');
+  renderOnboarding();
+}
+
+function finishPhotoStep() {
+  if (!onboardingState.photos.front || !onboardingState.photos.left || !onboardingState.photos.right) {
+    showToast('Please capture Front, Left & Right photos first (Back is optional)!');
+    return;
+  }
+  onboardingState.step = 'thinking';
+  renderOnboarding();
+}
+
+function runThinkingSequence() {
+  const stepIds = ['ts-1', 'ts-2', 'ts-3', 'ts-4'];
+  const quotes = [
+    '"Come on computer, hurry up! Checking your photos..."',
+    '"Ooh, reading 14,200+ reviews right now..."',
+    '"Almost there! Matching people with your exact hair..."',
+    '"Done in 3... 2... 1...!"'
+  ];
+
+  stepIds.forEach((id, i) => {
+    setTimeout(() => {
+      if (i > 0) {
+        const prev = document.getElementById(stepIds[i - 1]);
+        if (prev) { prev.classList.remove('active'); prev.classList.add('done'); }
+      }
+      const cur = document.getElementById(id);
+      if (cur) cur.classList.add('active');
+      const qEl = document.getElementById('leiaWaitQuote');
+      if (qEl) qEl.textContent = quotes[i];
+    }, i * 1000);
+  });
+
+  setTimeout(() => {
+    const last = document.getElementById('ts-4');
+    if (last) { last.classList.remove('active'); last.classList.add('done'); }
+    onboardingState.step = 'results';
+    renderOnboarding();
+  }, 4200);
+}
+
+function computeOnboardingRecommendations() {
+  const counts = {};
+  onboardingState.tags.forEach(t => { counts[t] = (counts[t] || 0) + 1; });
+  const scored = PRODUCTS.map(p => {
+    let score = 0;
+    p.tags.forEach(t => { score += (counts[t] || 0); });
+    return { p, score };
+  }).sort((a, b) => b.score - a.score);
+  return scored.slice(0, 3).map(x => x.p);
+}
+
+function completeOnboardingToApp(targetTab) {
+  document.getElementById('onboardingOverlay').classList.add('hidden');
+  switchTab(targetTab);
+  showToast("Welcome to Leia's Haircare App! Your profile is saved.");
+}
+
+// ==================== BOOT ====================
+window.addEventListener('DOMContentLoaded', () => {
+  hydrateStaticIcons();
+  updateVipUI();
+  renderShop('All');
+  renderBuyAgain();
+  renderHomeFavoriteRoutine();
+  renderRoutines();
+  initProductScanner();
+  renderTips();
+  openOnboarding();
+});

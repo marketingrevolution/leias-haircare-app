@@ -1,0 +1,17 @@
+{
+  "name": "Leia's Haircare App",
+  "short_name": "Leia's Haircare",
+  "description": "The best products & hair routines for your hair",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fdf8fb",
+  "theme_color": "#ec4899",
+  "icons": [
+    {
+      "src": "leia-avatar-logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

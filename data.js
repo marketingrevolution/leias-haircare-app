@@ -155,6 +155,7 @@ function renderProductIllustration(p) {
 const PRODUCTS = [
   {
     id: 'kerastase-bain-satin',
+    vipEligible: true,
     name: 'Nutritive Bain Satin Hydrating Shampoo',
     brand: 'Kérastase',
     category: 'Shampoo',
@@ -177,6 +178,7 @@ const PRODUCTS = [
   },
   {
     id: 'ouai-detox-shampoo',
+    vipEligible: true,
     name: 'Detox Clarifying Shampoo',
     brand: 'OUAI',
     category: 'Shampoo',
@@ -199,6 +201,7 @@ const PRODUCTS = [
   },
   {
     id: 'olaplex-no3',
+    vipEligible: false,
     name: 'No. 3 Hair Perfector Bond Repair',
     brand: 'Olaplex',
     category: 'Treatment',
@@ -221,6 +224,7 @@ const PRODUCTS = [
   },
   {
     id: 'gisou-honey-oil',
+    vipEligible: true,
     name: 'Honey Infused Hair Oil',
     brand: 'Gisou',
     category: 'Hair Oil',
@@ -243,6 +247,7 @@ const PRODUCTS = [
   },
   {
     id: 'moroccanoil-treatment',
+    vipEligible: true,
     name: 'Moroccanoil Treatment Original',
     brand: 'Moroccanoil',
     category: 'Hair Oil',
@@ -265,6 +270,7 @@ const PRODUCTS = [
   },
   {
     id: 'sheamoisture-curl-smoothie',
+    vipEligible: true,
     name: 'Coconut & Hibiscus Curl Enhancing Smoothie',
     brand: 'SheaMoisture',
     category: 'Conditioner',
@@ -287,6 +293,7 @@ const PRODUCTS = [
   },
   {
     id: 'colorwow-dream-coat',
+    vipEligible: false,
     name: 'Dream Coat Supernatural Anti-Frizz Spray',
     brand: 'Color Wow',
     category: 'Treatment',
@@ -309,6 +316,7 @@ const PRODUCTS = [
   },
   {
     id: 'k18-repair-mask',
+    vipEligible: false,
     name: 'Leave-In Molecular Repair Hair Mask',
     brand: 'K18',
     category: 'Treatment',
@@ -331,6 +339,7 @@ const PRODUCTS = [
   },
   {
     id: 'tangle-teezer',
+    vipEligible: true,
     name: 'The Ultimate Detangler Wet Brush',
     brand: 'Tangle Teezer',
     category: 'Tools',
@@ -353,6 +362,7 @@ const PRODUCTS = [
   },
   {
     id: 'slip-silk-scrunchies',
+    vipEligible: false,
     name: 'Pure Mulberry Silk Scrunchies (3-Pack)',
     brand: 'Slip',
     category: 'Tools',

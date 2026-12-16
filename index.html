@@ -108,8 +108,8 @@
           <div class="vip-banner-left">
             <img src="leia-celebrate.jpg" alt="Leia VIP" class="mascot-mini" />
             <div>
-              <div class="vip-banner-title" id="homeVipTitle">Leia's VIP Club — Always 20% OFF!</div>
-              <div class="vip-banner-desc" id="homeVipDesc">Always get a discount + smart ml restock reminders.</div>
+              <div class="vip-banner-title" id="homeVipTitle">Leia's Premium VIP — 10% OFF Selected Products</div>
+              <div class="vip-banner-desc" id="homeVipDesc">€4.99/mo or €49/yr • Save 10% + earn points for extra discounts!</div>
             </div>
           </div>
           <span class="svg-ico svg-sm vip-arrow" data-icon="arrowRight"></span>
@@ -290,28 +290,52 @@
     </nav>
   </div>
 
-  <!-- ==================== VIP MODAL ==================== -->
+  <!-- ==================== VIP / PREMIUM MODAL ==================== -->
   <div id="vipModal" class="modal-sheet hidden">
     <div class="sheet-card vip-sheet">
       <div class="sheet-header">
-        <div class="sheet-title">Leia's VIP Club</div>
+        <div class="sheet-title">Leia's Premium VIP</div>
         <button class="icon-close" onclick="closeVipModal()">✕</button>
       </div>
       <div class="sheet-body">
         <div class="vip-hero-box">
           <img src="leia-celebrate.jpg" alt="Leia VIP" class="vip-mascot-lg" />
-          <div class="vip-big-badge">ALWAYS 20% OFF</div>
-          <h2>Never pay full price again!</h2>
-          <p>VIP members always get a discount on every product, plus automatic ml restock reminders.</p>
+          <div class="vip-big-badge">10% OFF SELECTED + REWARD POINTS</div>
+          <h2>Unlock Premium Haircare!</h2>
+          <p>Save 10% on selected top products and earn reward points for even bigger discounts.</p>
         </div>
+
+        <!-- Pricing Plan Selector -->
+        <div class="vip-plan-grid">
+          <button id="planYearlyBtn" class="vip-plan-card active" onclick="selectVipPlan('yearly')">
+            <span class="vip-save-pill">BEST VALUE</span>
+            <div class="vip-plan-price">€49<span>/year</span></div>
+            <div class="vip-plan-sub">Save €10.88 vs monthly</div>
+          </button>
+          <button id="planMonthlyBtn" class="vip-plan-card" onclick="selectVipPlan('monthly')">
+            <div class="vip-plan-price">€4.99<span>/month</span></div>
+            <div class="vip-plan-sub">Cancel anytime</div>
+          </button>
+        </div>
+
+        <!-- Points Balance Strip -->
+        <div class="points-card" id="vipPointsCard">
+          <div>
+            <div class="product-brand-line">Your Reward Points</div>
+            <div class="points-big" id="vipPointsBalance">120 pts</div>
+            <div class="muted" style="font-size:11.5px;">100 pts = €5 extra discount on selected products!</div>
+          </div>
+          <button id="redeemPtsBtn" class="btn btn-sm btn-primary" onclick="redeemPointsInModal()">Use 100 pts (-€5)</button>
+        </div>
+
         <ul class="vip-perks">
-          <li><strong>Always 20% OFF</strong> every shampoo, oil, mask &amp; brush</li>
+          <li><strong>10% OFF selected products</strong> marked with the VIP badge in Leia's Shop</li>
+          <li><strong>Earn Reward Points</strong> on every order, hair scan &amp; completed routine for extra discounts</li>
           <li><strong>Smart Buy Again Reminders</strong> based on bottle ml &amp; wash frequency</li>
-          <li><strong>1-Tap Buy Again</strong> for your favorite hair routine</li>
-          <li><strong>Review-Matched Deals</strong> curated for your exact hair type</li>
+          <li><strong>Priority Review-Matched Picks</strong> curated for your exact hair type</li>
         </ul>
         <button id="vipToggleBtn" class="btn btn-vip btn-lg full-width" onclick="toggleVip()">
-          Activate VIP Membership (Always 20% OFF)
+          Start Premium VIP — €49/year
         </button>
       </div>
     </div>

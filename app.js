@@ -4,6 +4,9 @@ const savedFavRoutine = localStorage.getItem('leia_favorite_routine') || 'glass-
 
 const state = {
   isVip: false,
+  vipPlan: 'yearly', // yearly (€49/yr) | monthly (€4.99/mo)
+  points: parseInt(localStorage.getItem('leia_points') || '120', 10),
+  pointsDiscountActive: false, // 100 pts = €5 extra off
   cart: [],
   recommendedIds: [],
   recommendedSource: '',
@@ -49,8 +52,20 @@ function getRoutine(id) {
   return HAIR_ROUTINES.find(r => r.id === id);
 }
 
-function getPrice(price) {
-  return state.isVip ? +(price * 0.8).toFixed(2) : price;
+function getPrice(productOrPrice) {
+  if (typeof productOrPrice === 'object' && productOrPrice !== null) {
+    return (state.isVip && productOrPrice.vipEligible)
+      ? +(productOrPrice.price * 0.9).toFixed(2)
+      : productOrPrice.price;
+  }
+  return productOrPrice;
+}
+
+function addPoints(amount, reason) {
+  state.points += amount;
+  localStorage.setItem('leia_points', String(state.points));
+  updateVipUI();
+  if (reason) showToast(`+${amount} Reward Points (${reason})!`);
 }
 
 function formatMoney(num) {
@@ -92,7 +107,7 @@ function switchTab(tabName) {
   }
 }
 
-// ==================== VIP ====================
+// ==================== VIP (€4.99/mo or €49/yr • 10% OFF selected + Points) ====================
 function openVipModal() {
   document.getElementById('vipModal').classList.remove('hidden');
   updateVipUI();
@@ -101,12 +116,36 @@ function closeVipModal() {
   document.getElementById('vipModal').classList.add('hidden');
 }
 
+function selectVipPlan(plan) {
+  state.vipPlan = plan;
+  document.getElementById('planYearlyBtn').classList.toggle('active', plan === 'yearly');
+  document.getElementById('planMonthlyBtn').classList.toggle('active', plan === 'monthly');
+  updateVipUI();
+}
+
+function redeemPointsInModal() {
+  if (state.points < 100) {
+    showToast('Earn 100 points from orders or routines to unlock €5 extra off!');
+    return;
+  }
+  if (state.pointsDiscountActive) {
+    showToast('Your €5 points reward is already applied to your next bag!');
+    return;
+  }
+  state.points -= 100;
+  state.pointsDiscountActive = true;
+  localStorage.setItem('leia_points', String(state.points));
+  updateVipUI();
+  showToast('Redeemed 100 points for €5 extra discount in your bag!');
+}
+
 function toggleVip() {
   state.isVip = !state.isVip;
   updateVipUI();
   renderShop('All');
   renderBuyAgain();
-  showToast(state.isVip ? 'VIP Active! Always 20% OFF applied everywhere!' : 'VIP paused — standard prices shown.');
+  const planText = state.vipPlan === 'yearly' ? '€49/year' : '€4.99/month';
+  showToast(state.isVip ? `Premium VIP Active (${planText})! 10% OFF selected products + Points!` : 'Premium VIP paused — standard prices shown.');
   closeVipModal();
 }
 
@@ -117,34 +156,45 @@ function updateVipUI() {
   const homeTitle = document.getElementById('homeVipTitle');
   const homeDesc = document.getElementById('homeVipDesc');
   const shopNote = document.getElementById('shopVipNote');
+  const ptsEl = document.getElementById('vipPointsBalance');
+  const redeemBtn = document.getElementById('redeemPtsBtn');
+
+  if (ptsEl) ptsEl.textContent = `${state.points} pts`;
+  if (redeemBtn) {
+    redeemBtn.textContent = state.pointsDiscountActive ? '€5 Applied' : 'Use 100 pts (-€5)';
+    redeemBtn.disabled = !state.pointsDiscountActive && state.points < 100;
+  }
+
+  const planLabel = state.vipPlan === 'yearly' ? '€49/year' : '€4.99/month';
 
   if (state.isVip) {
     pill.classList.add('active');
-    label.textContent = 'VIP -20%';
-    toggleBtn.textContent = 'VIP Active (20% OFF Everything) — Tap to Turn Off';
-    homeTitle.textContent = "Leia's VIP Active — Always 20% OFF!";
-    homeDesc.textContent = 'Your 20% discount & smart ml restock reminders are active.';
-    shopNote.textContent = 'VIP Discount Active! Every product below already shows your 20% OFF price.';
+    label.textContent = `VIP • ${state.points}pts`;
+    toggleBtn.textContent = `Premium VIP Active (${planLabel}) — Tap to Pause`;
+    homeTitle.textContent = `Premium VIP Active — ${state.points} Reward Points!`;
+    homeDesc.textContent = '10% OFF selected products + earn points for extra discounts.';
+    shopNote.textContent = 'Premium VIP Active! Selected products marked VIP -10% include your member discount + earn reward points.';
   } else {
     pill.classList.remove('active');
-    label.textContent = 'Join VIP';
-    toggleBtn.textContent = 'Activate VIP Membership (Always 20% OFF)';
-    homeTitle.textContent = "Leia's VIP Club — Always 20% OFF!";
-    homeDesc.textContent = 'Always get a discount + smart ml restock reminders.';
-    shopNote.textContent = 'Real top-rated haircare products matched by verified reviews. Affiliate-ready & VIP discount enabled!';
+    label.textContent = 'Premium VIP';
+    toggleBtn.textContent = `Start Premium VIP — ${planLabel}`;
+    homeTitle.textContent = "Leia's Premium VIP — 10% OFF Selected Products";
+    homeDesc.textContent = '€4.99/mo or €49/yr • Save 10% + earn points for extra discounts!';
+    shopNote.textContent = 'Top-rated haircare products matched by reviews. Join Premium VIP (€4.99/mo or €49/yr) for 10% OFF selected products + reward points!';
   }
 }
 
 // ==================== SHOP, PRODUCT DETAIL SHEET & CART ====================
 function renderProductCard(product) {
-  const finalPrice = getPrice(product.price);
+  const finalPrice = getPrice(product);
+  const hasVipDeal = state.isVip && product.vipEligible;
   const mlBadge = product.ml > 5 ? `${product.ml}ml` : product.category;
   return `
     <div class="product-card product-card-clean" onclick="openProductDetail('${product.id}')">
       <div>
         <div class="product-thumb product-thumb-tall" style="background: ${product.color};">
           <span class="ml-badge-corner">${mlBadge}</span>
-          ${state.isVip ? '<span class="vip-tag-mini">VIP -20%</span>' : ''}
+          ${product.vipEligible ? `<span class="vip-tag-mini">${state.isVip ? 'VIP -10%' : 'VIP Deal'}</span>` : ''}
           ${renderProductIllustration(product)}
         </div>
         <div class="product-brand-line">${product.brand}</div>
@@ -159,8 +209,8 @@ function renderProductCard(product) {
       </div>
       <div class="product-bottom" style="margin-top:8px;">
         <div class="price-stack">
-          ${state.isVip ? `<span class="price-old">${formatMoney(product.price)}</span>` : ''}
-          <span class="price-now ${state.isVip ? 'price-vip' : ''}">${formatMoney(finalPrice)}</span>
+          ${hasVipDeal ? `<span class="price-old">${formatMoney(product.price)}</span>` : ''}
+          <span class="price-now ${hasVipDeal ? 'price-vip' : ''}">${formatMoney(finalPrice)}</span>
         </div>
         <button class="btn btn-sm btn-primary" onclick="event.stopPropagation(); addToCart('${product.id}')">+ Order</button>
       </div>
@@ -171,7 +221,8 @@ function renderProductCard(product) {
 function openProductDetail(productId) {
   const p = getProduct(productId);
   if (!p) return;
-  const finalPrice = getPrice(p.price);
+  const finalPrice = getPrice(p);
+  const hasVipDeal = state.isVip && p.vipEligible;
   document.getElementById('pdModalTitle').textContent = p.brand;
   document.getElementById('pdModalBody').innerHTML = `
     <div class="pd-hero" style="background:${p.color};">
@@ -185,6 +236,7 @@ function openProductDetail(productId) {
     <div class="hairtype-mini-row" style="margin-bottom:12px;">
       ${p.hairTypes.map(h => `<span class="ht-chip">${h}</span>`).join('')}
       <span class="affiliate-pill" style="margin-bottom:0;">${icon('external', 'svg-xs')} ${p.affiliatePartner}</span>
+      ${p.vipEligible ? '<span class="ht-chip" style="background:#fdf2f8; color:#db2777;">VIP 10% Eligible</span>' : ''}
     </div>
     <p class="muted" style="margin-bottom:12px;">${p.whyGood}</p>
     <div class="leia-note-strip" style="margin-bottom:14px;">
@@ -193,9 +245,10 @@ function openProductDetail(productId) {
     </div>
     <div class="cart-summary" style="margin-top:0;">
       <div class="cart-row"><span>Smart Restock Estimate</span><strong>~${p.restockDays} days</strong></div>
+      <div class="cart-row"><span>Reward Points Earned</span><strong>+25 pts</strong></div>
       <div class="cart-row">
-        <span>Price ${state.isVip ? '(VIP -20% applied)' : ''}</span>
-        <strong style="font-size:17px; color:${state.isVip ? '#db2777' : 'inherit'};">${formatMoney(finalPrice)}</strong>
+        <span>Price ${hasVipDeal ? '(VIP -10% applied)' : ''}</span>
+        <strong style="font-size:17px; color:${hasVipDeal ? '#db2777' : 'inherit'};">${formatMoney(finalPrice)}</strong>
       </div>
     </div>
     <button class="btn btn-primary btn-lg full-width" onclick="addToCart('${p.id}'); closeProductDetail();">
@@ -287,18 +340,23 @@ function renderCart() {
   }
 
   let subtotal = 0;
+  let vipSavings = 0;
   const itemsHtml = state.cart.map(item => {
     const p = getProduct(item.id);
     const lineOrig = p.price * item.qty;
+    const unitFinal = getPrice(p);
     subtotal += lineOrig;
+    if (state.isVip && p.vipEligible) {
+      vipSavings += (p.price - unitFinal) * item.qty;
+    }
     return `
       <div class="cart-item">
         <div class="ba-left">
           <div class="ba-emoji" style="background:${p.color}; padding:4px;">${renderProductIllustration(p)}</div>
           <div>
-            <div class="product-brand-line">${p.brand} • ${p.affiliatePartner}</div>
+            <div class="product-brand-line">${p.brand} • ${p.affiliatePartner}${p.vipEligible ? ' • VIP -10%' : ''}</div>
             <div class="ba-name">${p.name}</div>
-            <div class="muted">${formatMoney(getPrice(p.price))} × ${item.qty}</div>
+            <div class="muted">${formatMoney(unitFinal)} × ${item.qty}</div>
           </div>
         </div>
         <button class="icon-close" onclick="removeFromCart('${p.id}')">✕</button>
@@ -306,23 +364,32 @@ function renderCart() {
     `;
   }).join('');
 
-  const discount = state.isVip ? +(subtotal * 0.2).toFixed(2) : 0;
-  const total = +(subtotal - discount).toFixed(2);
+  vipSavings = +vipSavings.toFixed(2);
+  const pointsOff = state.pointsDiscountActive ? 5.00 : 0;
+  const total = Math.max(0, +(subtotal - vipSavings - pointsOff).toFixed(2));
+  const earnedPts = state.cart.reduce((s, c) => s + c.qty * 25, 0);
 
   body.innerHTML = `
     ${itemsHtml}
     <div class="cart-summary">
       <div class="cart-row"><span>Subtotal</span><span>${formatMoney(subtotal)}</span></div>
       ${state.isVip
-        ? `<div class="cart-row" style="color:#db2777; font-weight:700;"><span>VIP Always Discount (20%)</span><span>-${formatMoney(discount)}</span></div>`
-        : `<div class="cart-row" style="color:#9333ea; font-size:12.5px;"><span>Join VIP to save ${formatMoney(subtotal * 0.2)}!</span><button class="link-btn" onclick="closeCartModal(); openVipModal();">Join VIP</button></div>`
+        ? `<div class="cart-row" style="color:#db2777; font-weight:700;"><span>Premium VIP (10% off selected)</span><span>-${formatMoney(vipSavings)}</span></div>`
+        : `<div class="cart-row" style="color:#9333ea; font-size:12.5px;"><span>Join Premium VIP (€4.99/mo or €49/yr) for 10% off selected!</span><button class="link-btn" onclick="closeCartModal(); openVipModal();">VIP</button></div>`
       }
+      ${state.pointsDiscountActive
+        ? `<div class="cart-row" style="color:#b45309; font-weight:700;"><span>Reward Points Redeemed (100 pts)</span><span>-€5.00</span></div>`
+        : (state.points >= 100
+            ? `<div class="cart-row" style="color:#b45309; font-size:12.5px;"><span>You have ${state.points} pts!</span><button class="link-btn" onclick="redeemPointsInModal(); renderCart();">Use 100 pts (-€5)</button></div>`
+            : '')
+      }
+      <div class="cart-row" style="font-size:12px; color:#059669; font-weight:700;"><span>Points you'll earn on this order</span><span>+${earnedPts} pts</span></div>
       <div class="cart-row cart-total"><span>Total</span><span>${formatMoney(total)}</span></div>
     </div>
     <p class="muted" style="font-size:11.5px; margin-bottom:10px; text-align:center;">
-      Affiliate-ready checkout demo: in production each product links directly to Amazon, Bol.com or Douglas with Leia's partner ID.
+      Affiliate-ready checkout demo: each product links to Amazon, Bol.com or Douglas with Leia's partner ID.
     </p>
-    <button class="btn btn-primary btn-lg full-width" onclick="checkoutCart()">Order Now &amp; Activate Restock Reminders</button>
+    <button class="btn btn-primary btn-lg full-width" onclick="checkoutCart(${earnedPts})">Order Now &amp; Earn +${earnedPts} Points</button>
   `;
 }
 
@@ -332,7 +399,7 @@ function removeFromCart(productId) {
   renderCart();
 }
 
-function checkoutCart() {
+function checkoutCart(earnedPts = 25) {
   state.cart.forEach(item => {
     const p = getProduct(item.id);
     if (!state.buyAgainItems.some(b => b.id === item.id)) {
@@ -346,10 +413,11 @@ function checkoutCart() {
     }
   });
   state.cart = [];
+  state.pointsDiscountActive = false;
   updateCartBadge();
   renderBuyAgain();
   closeCartModal();
-  showToast('Order placed! Leia set your automatic ml restock reminders!');
+  addPoints(earnedPts, 'Order placed + Restock reminders set');
 }
 
 // ==================== BUY AGAIN & REMINDERS ====================
@@ -408,6 +476,9 @@ function toggleRoutineStep(routineId, stepIdx) {
   const key = `${routineId}_${stepIdx}`;
   state.checkedSteps[key] = !state.checkedSteps[key];
   localStorage.setItem('leia_checked_steps', JSON.stringify(state.checkedSteps));
+  if (state.checkedSteps[key]) {
+    addPoints(10, 'Routine step completed');
+  }
   renderRoutines();
   renderHomeFavoriteRoutine();
 }
@@ -623,7 +694,7 @@ function showProductVerdict(scanned) {
               <div>
                 <div class="product-brand-line">${altProduct.brand}</div>
                 <div class="ba-name">${altProduct.name}</div>
-                <div class="muted">${formatMoney(getPrice(altProduct.price))}</div>
+                <div class="muted">${formatMoney(getPrice(altProduct))}</div>
               </div>
             </div>
             <button class="btn btn-sm btn-primary" onclick="addToCart('${altProduct.id}')">+ Order</button>

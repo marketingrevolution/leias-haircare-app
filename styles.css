@@ -2043,3 +2043,17 @@ h1, h2, h3 {
   font-size: 12px;
   border: 1px solid var(--border);
 }
+
+/* Rich Product Detail Info Sections */
+.pd-info-section {
+  background: var(--surface-soft);
+  border-radius: 15px;
+  padding: 11px 13px;
+  margin-bottom: 10px;
+}
+.pd-info-title {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 13.5px;
+  color: var(--purple);
+  margin-bottom: 4px;
+}

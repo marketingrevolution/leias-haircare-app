@@ -56,6 +56,10 @@ const PRODUCTS = [
     tags: ['dry', 'normal', 'wavy', 'frizzy', 'shine'],
     shortDesc: 'Honey-infused hydrating shampoo for soft, silky, glossy hair.',
     whyGood: 'Mirsalehi honey gently cleanses and nourishes dry lengths without weighing hair down.',
+    fullDescription: 'A gentle, daily hydrating hair wash infused with sustainably sourced Mirsalehi honey. It removes dirt and buildup while replenishing moisture so hair feels bouncy, soft, and radiant.',
+    keyIngredients: ['Mirsalehi Honey (locks in moisture)', 'Natural Botanical Oils', 'Pro-Vitamin B5 (adds shine)'],
+    howToUse: 'Apply 1–2 pumps to wet scalp, massage gently with fingertips for 60 seconds, rinse thoroughly with warm water. Repeat if needed.',
+    productBadges: ['Sulfate-Free', 'Color-Safe', 'Daily Friendly'],
     reviewQuote: '95% of reviewers with dry or wavy hair say it leaves hair super soft and glossy after 1 wash.'
   },
   {
@@ -81,6 +85,10 @@ const PRODUCTS = [
     tags: ['oily', 'greasy', 'flakes', 'dandruff', 'itchy', 'buildup'],
     shortDesc: 'Light-as-air detox cleanser that lifts away grease, buildup & revives volume.',
     whyGood: 'Refreshes oily roots and scalp buildup with zero powdery residue while keeping hair bouncy.',
+    fullDescription: 'A scalp-friendly detox formula designed to absorb excess oil, sweat, and product buildup without clogging pores or leaving white chalky marks behind.',
+    keyIngredients: ['Rambutan Seed Extract (soothes scalp)', 'Ultra-Fine Rice Starch (absorbs oil)', 'Bond-Building Technology'],
+    howToUse: 'Section hair and apply evenly at the roots. Wait 30 seconds, then gently massage into the scalp and brush through for instant lift.',
+    productBadges: ['No White Cast', 'Scalp-Safe', 'Vegan'],
     reviewQuote: '93% of reviewers with oily roots noticed fresher, cleaner volume for 2 extra days.'
   },
   {
@@ -106,6 +114,10 @@ const PRODUCTS = [
     tags: ['damaged', 'split-ends', 'dry', 'frizzy', 'colored'],
     shortDesc: 'World-famous 10-minute pre-wash bond builder that strengthens brittle hair.',
     whyGood: 'Repairs broken disulfide bonds from heat, brushing, or highlights so hair feels thick and healthy.',
+    fullDescription: 'Not a conditioner, but an intensive at-home bond-building treatment that works inside the hair strand to repair breakage caused by heat styling, brushing, sun, or coloring.',
+    keyIngredients: ['Patented Bond-Builder Molecule', 'Jojoba Seed Oil', 'Aloe Vera Leaf Juice'],
+    howToUse: 'Apply generously to damp, towel-dried hair from roots to ends BEFORE shampooing. Leave on for 10 minutes, then rinse, shampoo, and condition as normal (1× per week).',
+    productBadges: ['Vegan', 'Paraben-Free', 'Salon Favorite'],
     reviewQuote: '96% of reviewers with damaged or highlighted hair saw visibly fewer split ends in 3 uses.'
   },
   {
@@ -131,6 +143,10 @@ const PRODUCTS = [
     tags: ['dry', 'frizzy', 'shine', 'normal', 'wavy', 'curly'],
     shortDesc: 'Viral Mirsalehi honey hair oil for instant glossy shine and smooth ends.',
     whyGood: 'Natural humectant honey locks in moisture and tames flyaways without leaving hair greasy.',
+    fullDescription: 'A multipurpose, lightweight luxury hair oil formulated to rebuild and hydrate hair to its core. Works as a pre-wash oil treatment, a frizz-tamer, or a glossy finishing drop.',
+    keyIngredients: ['Mirsalehi Honey (natural humectant)', 'Sweet Almond Oil', 'Coconut Oil'],
+    howToUse: 'Use 1–2 drops on damp or dry hair from mid-lengths to ends for daily shine, OR apply 5–6 drops before bed as an overnight nourishing mask.',
+    productBadges: ['Lightweight', 'Cruelty-Free', 'Multipurpose'],
     reviewQuote: '97% of reviewers love the lightweight honey glow and say just 2 drops tame frizz all day.'
   },
   {
@@ -156,6 +172,10 @@ const PRODUCTS = [
     tags: ['dry', 'frizzy', 'split-ends', 'shine', 'tangled'],
     shortDesc: 'Cult-favorite argan oil serum that speeds up drying and boosts mirror shine.',
     whyGood: 'Antioxidant-rich argan oil detangles, softens coarse strands, and smells incredible.',
+    fullDescription: 'The original foundation for hairstyling that transformed argan oil into a global beauty staple. Smooths frizz, speeds up blow-dry time, and leaves hair silky and manageable.',
+    keyIngredients: ['Pure Moroccan Argan Oil', 'Linseed Extract (essential fatty acids)', 'Vitamin E Antioxidants'],
+    howToUse: 'Apply 1–2 pumps to clean, towel-dried hair from mid-length to ends. Blow-dry or let air-dry naturally. Can also be smoothed on dry ends to calm flyaways.',
+    productBadges: ['Alcohol-Free', 'Fast-Absorbing', 'Iconic Scent'],
     reviewQuote: '96% of reviewers with medium-to-long frizzy hair call it their #1 holy grail hair oil.'
   },
   {
@@ -181,6 +201,10 @@ const PRODUCTS = [
     tags: ['curly', 'coily', 'dry', 'frizzy', 'tangled'],
     shortDesc: 'Rich, sulfate-free curl cream that defines bouncy curls and fights humidity.',
     whyGood: 'Silk protein, neem oil, and coconut oil deeply hydrate curls and eliminate puffiness.',
+    fullDescription: 'A rich, creamy leave-in styler specially crafted for wavy, curly, and coily hair. Restores moisture, boosts bounce, and keeps curls defined without crunchy gel stiffness.',
+    keyIngredients: ['Fair-Trade Shea Butter', 'Coconut Oil', 'Silk Protein & Neem Oil'],
+    howToUse: 'Section damp hair and rake a small scoop through from roots to ends. Scrunch curls gently upward and let air-dry or diffuse on cool heat.',
+    productBadges: ['Sulfate-Free', 'Silicone-Free', 'Curly Girl Approved'],
     reviewQuote: '94% of curly-haired reviewers say their curls stay soft, defined, and frizz-free for days.'
   },
   {
@@ -206,6 +230,10 @@ const PRODUCTS = [
     tags: ['frizzy', 'shine', 'wavy', 'normal', 'humidity'],
     shortDesc: 'Humidity-blocking glass-hair spray that lasts through 3–4 washes.',
     whyGood: 'Creates an invisible waterproof cloak around every strand so rain and humidity cannot cause frizz.',
+    fullDescription: 'An award-winning heat-activated anti-humidity spray that seals every hair strand in an ultra-lightweight waterproof shield for sleek, glossy "glass hair" that resists rain and damp air.',
+    keyIngredients: ['Heat-Activated Waterproof Polymers', 'Chamomile Flower Extract', 'Calendula Extract'],
+    howToUse: 'Shampoo, condition, and towel-dry hair. Spray generously on damp sections (do not mix with heavy creams), then blow-dry with tension to activate the shield.',
+    productBadges: ['Humidity-Proof', 'Lasts 3–4 Washes', 'Weightless'],
     reviewQuote: '95% of reviewers with frizzy hair get ultra-glossy "glass hair" even on rainy days.'
   },
   {
@@ -231,6 +259,10 @@ const PRODUCTS = [
     tags: ['damaged', 'split-ends', 'dry', 'colored'],
     shortDesc: '4-minute leave-in peptide mask that reverses heat and bleach damage.',
     whyGood: 'No rinse needed — clinical peptides restore elasticity and softness fast.',
+    fullDescription: 'A biotech leave-in treatment powered by patented K18PEPTIDE™ that reconnects broken keratin chains inside the hair in just 4 minutes, restoring strength, softness, and bounce.',
+    keyIngredients: ['Patented K18PEPTIDE™', 'Hydrolyzed Wheat Protein', 'Tocopherol (Vitamin E)'],
+    howToUse: 'Shampoo hair and DO NOT condition. Towel-dry well, work 1–2 pumps evenly from ends to roots, wait 4 minutes without rinsing, then comb and style as usual.',
+    productBadges: ['4-Min Treatment', 'No Rinse', 'Vegan'],
     reviewQuote: '96% of reviewers with dry or bleached hair saw dramatically softer hair in 4 minutes.'
   },
   {
@@ -256,6 +288,10 @@ const PRODUCTS = [
     tags: ['tangled', 'knots', 'curly', 'normal', 'wavy'],
     shortDesc: 'Two-tiered soft flex teeth glide through wet knots with zero pulling.',
     whyGood: 'Prevents snapping and makes brushing long or tangled hair completely painless.',
+    fullDescription: 'Engineered with patented two-tiered flexible teeth: long teeth gently untangle knots while shorter teeth smooth the hair cuticle to reduce breakage and frizz.',
+    keyIngredients: ['325 Two-Tiered Flex Teeth', 'Ergonomic Non-Slip Handle', 'Shower-Safe Design'],
+    howToUse: 'Always start brushing at the very bottom ends of wet or dry hair and slowly work upward. Ideal for spreading conditioner evenly in the shower!',
+    productBadges: ['Zero-Ouch', 'Wet & Dry Hair', 'Stops Breakage'],
     reviewQuote: '98% of reviewers with long or knot-prone hair say it completely stopped ouchy brushing.'
   },
   {
@@ -281,6 +317,10 @@ const PRODUCTS = [
     tags: ['tangled', 'knots', 'frizzy', 'split-ends', 'normal'],
     shortDesc: 'Ultra-gentle 100% silk hair ties that prevent creases and breakage overnight.',
     whyGood: 'Glides off hair without snagging — ideal for protective braids and ponytails.',
+    fullDescription: 'Crafted from highest-grade 22-momme pure mulberry silk to eliminate the tugging, snapping, and ponytail dents caused by ordinary elastic hair bands.',
+    keyIngredients: ['100% Pure Mulberry Silk (22-Momme)', 'Non-Toxic Dyes', 'Wide Anti-Crease Elastic'],
+    howToUse: 'Use for everyday ponytails, messy buns, or a loose bedtime braid to wake up with smooth, tangle-free hair and zero creases.',
+    productBadges: ['Anti-Crease', '100% Mulberry Silk', 'Sleep Friendly'],
     reviewQuote: '95% of reviewers noticed zero hair dents and way less morning bedhead.'
   }
 ];

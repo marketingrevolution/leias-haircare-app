@@ -361,11 +361,34 @@ function openProductDetail(productId) {
     <h2 style="font-size:21px; margin-bottom:8px;">${p.name}</h2>
     <div class="hairtype-mini-row" style="margin-bottom:12px;">
       ${p.hairTypes.map(h => `<span class="ht-chip">${h}</span>`).join('')}
+      ${(p.productBadges || []).map(b => `<span class="ht-chip" style="background:#ecfdf5; color:#065f46;">${b}</span>`).join('')}
       <span class="affiliate-pill" style="margin-bottom:0;">${icon('external', 'svg-xs')} Amazon Tracked</span>
       ${p.vipEligible ? '<span class="ht-chip" style="background:#fdf2f8; color:#db2777;">VIP 10% Eligible</span>' : ''}
     </div>
-    <p class="muted" style="margin-bottom:12px;">${p.whyGood}</p>
-    <div class="leia-note-strip" style="margin-bottom:14px;">
+
+    <!-- Rich Product Information Sections -->
+    <div class="pd-info-section">
+      <div class="pd-info-title">About this product</div>
+      <p class="muted">${p.fullDescription || p.whyGood}</p>
+    </div>
+
+    ${p.keyIngredients ? `
+      <div class="pd-info-section">
+        <div class="pd-info-title">Key Ingredients &amp; Highlights</div>
+        <div class="ingredient-pills" style="margin:6px 0 0;">
+          ${p.keyIngredients.map(i => `<span class="ht-chip" style="padding:5px 10px; font-size:11.5px;">${i}</span>`).join('')}
+        </div>
+      </div>
+    ` : ''}
+
+    ${p.howToUse ? `
+      <div class="pd-info-section">
+        <div class="pd-info-title">How to use it</div>
+        <p class="muted">${p.howToUse}</p>
+      </div>
+    ` : ''}
+
+    <div class="leia-note-strip" style="margin:12px 0 14px;">
       <img src="leia-celebrate.jpg" alt="Leia Review Match" />
       <span><strong>Review Match (${p.reviewSource}):</strong> “${p.reviewQuote}”</span>
     </div>

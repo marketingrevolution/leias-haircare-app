@@ -1,6 +1,6 @@
 {
   "name": "Leia's Haircare App",
-  "short_name": "Leia's Haircare",
+  "short_name": "LHC App",
   "description": "The best products & hair routines for your hair",
   "start_url": "./",
   "display": "standalone",

@@ -1,12 +1,16 @@
 // Leia's Haircare App — Full Interactive App Logic (Zero Standard Emojis, Custom Leia Mascots, Favorite Routines & Real Products)
 
 const savedFavRoutine = localStorage.getItem('leia_favorite_routine') || 'glass-hair-routine';
+const savedRecRoutine = localStorage.getItem('leia_recommended_routine') || 'glass-hair-routine';
 
 const state = {
   isVip: false,
   vipPlan: 'yearly', // yearly (€49/yr) | monthly (€4.99/mo)
   points: parseInt(localStorage.getItem('leia_points') || '120', 10),
   pointsDiscountActive: false, // 100 pts = €5 extra off
+  badges: JSON.parse(localStorage.getItem('leia_badges') || '[]'),
+  userReviews: JSON.parse(localStorage.getItem('leia_user_reviews') || '{}'),
+  recommendedRoutineId: savedRecRoutine,
   cart: [],
   recommendedIds: [],
   recommendedSource: '',
@@ -61,11 +65,102 @@ function getPrice(productOrPrice) {
   return productOrPrice;
 }
 
-function addPoints(amount, reason) {
+function addPoints(amount, reason, badgeKey) {
   state.points += amount;
   localStorage.setItem('leia_points', String(state.points));
+  if (badgeKey && !state.badges.includes(badgeKey)) {
+    state.badges.push(badgeKey);
+    localStorage.setItem('leia_badges', JSON.stringify(state.badges));
+  }
   updateVipUI();
+  renderGamification();
   if (reason) showToast(`+${amount} Reward Points (${reason})!`);
+}
+
+// Official Amazon Remote Shopping Cart URL builder (adds all bundle/cart items directly into user's Amazon Cart!)
+function buildAmazonCartUrl(items) {
+  const params = [`AssociateTag=${encodeURIComponent(AMAZON_ASSOCIATE_TAG)}`];
+  items.forEach((it, idx) => {
+    const p = typeof it === 'string' ? getProduct(it) : getProduct(it.id);
+    const qty = typeof it === 'string' ? 1 : (it.qty || 1);
+    if (p && p.asin) {
+      params.push(`ASIN.${idx + 1}=${encodeURIComponent(p.asin)}`);
+      params.push(`Quantity.${idx + 1}=${qty}`);
+    }
+  });
+  return `https://www.amazon.nl/gp/aws/cart/add.html?${params.join('&')}`;
+}
+
+function openAmazonBundle(productIds, label) {
+  const url = buildAmazonCartUrl(productIds);
+  addPoints(40, `Ordered ${label} via Amazon`, 'bundle');
+  window.open(url, '_blank', 'noopener');
+}
+
+// ==================== GAMIFICATION (LEVELS, SHARING & REVIEWS) ====================
+function getGamificationLevel(pts) {
+  if (pts >= 400) return { name: 'Haircare Queen', next: 500, pct: 100 };
+  if (pts >= 250) return { name: 'Routine Pro', next: 400, pct: Math.round(((pts - 250) / 150) * 100) };
+  if (pts >= 150) return { name: 'Hair Detective', next: 250, pct: Math.round(((pts - 150) / 100) * 100) };
+  return { name: 'Glow Starter', next: 150, pct: Math.round((pts / 150) * 100) };
+}
+
+function renderGamification() {
+  const box = document.getElementById('homeGamificationBox');
+  if (!box) return;
+  const lvl = getGamificationLevel(state.points);
+  const allBadges = [
+    { key: 'review', label: 'Review Star (+50)' },
+    { key: 'share', label: 'Hair Sharer (+30)' },
+    { key: 'routine', label: 'Routine Hero (+10)' },
+    { key: 'bundle', label: 'Bundle Boss (+40)' }
+  ];
+
+  box.innerHTML = `
+    <div class="gami-top">
+      <div>
+        <div class="product-brand-line">Leia's Rewards Club</div>
+        <h3 style="font-size:17px;">${state.points} Reward Points</h3>
+      </div>
+      <span class="gami-level-pill">${lvl.name}</span>
+    </div>
+    <div class="muted" style="font-size:12px;">
+      Share your favorite products or leave a hair review to earn points for extra discounts!
+    </div>
+    <div class="gami-bar-track">
+      <div class="gami-bar-fill" style="width:${Math.min(100, Math.max(8, lvl.pct))}%"></div>
+    </div>
+    <div class="badge-row">
+      ${allBadges.map(b => `
+        <span class="gami-badge ${state.badges.includes(b.key) ? 'unlocked' : ''}">
+          ${state.badges.includes(b.key) ? '✓ ' : ''}${b.label}
+        </span>
+      `).join('')}
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-sm btn-primary" onclick="shareAppOrProduct(null)">Share &amp; Earn +30 pts</button>
+      <button class="btn btn-sm btn-soft" onclick="switchTab('shop')">Review a Product (+50 pts)</button>
+    </div>
+  `;
+}
+
+async function shareAppOrProduct(productId) {
+  const p = productId ? getProduct(productId) : null;
+  const shareText = p
+    ? `Check out ${p.brand} ${p.name} on Leia's Haircare App — matched for my hair!`
+    : `Check out Leia's Haircare App (LHC App) — find the best hair products & routines for your hair!`;
+  const shareUrl = window.location.href;
+
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: "Leia's Haircare App", text: shareText, url: shareUrl });
+    } else if (navigator.clipboard) {
+      await navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
+    }
+  } catch {
+    // user cancelled native share or clipboard unavailable
+  }
+  addPoints(30, p ? `Shared ${p.brand}` : "Shared Leia's Haircare App", 'share');
 }
 
 function formatMoney(num) {
@@ -218,11 +313,42 @@ function renderProductCard(product) {
   `;
 }
 
+let selectedReviewStars = 5;
+
+function setReviewStars(n) {
+  selectedReviewStars = n;
+  document.querySelectorAll('.star-btn').forEach(btn => {
+    btn.classList.toggle('active', Number(btn.dataset.stars) <= n);
+  });
+}
+
+function submitProductReview(e, productId) {
+  e.preventDefault();
+  const input = document.getElementById('reviewTextInput');
+  const text = (input.value || '').trim();
+  if (!text) return;
+  const hairLabel = onboardingState.answers.hairType || 'Wavy';
+  if (!state.userReviews[productId]) state.userReviews[productId] = [];
+  state.userReviews[productId].unshift({
+    stars: selectedReviewStars,
+    hairType: hairLabel,
+    text,
+    date: 'Just now'
+  });
+  localStorage.setItem('leia_user_reviews', JSON.stringify(state.userReviews));
+  addPoints(50, 'Left a product review', 'review');
+  openProductDetail(productId);
+}
+
 function openProductDetail(productId) {
   const p = getProduct(productId);
   if (!p) return;
+  selectedReviewStars = 5;
   const finalPrice = getPrice(p);
   const hasVipDeal = state.isVip && p.vipEligible;
+  const amazonSingleUrl = buildAmazonCartUrl([p.id]);
+  const reviews = state.userReviews[p.id] || [];
+
   document.getElementById('pdModalTitle').textContent = p.brand;
   document.getElementById('pdModalBody').innerHTML = `
     <div class="pd-hero" style="background:${p.color};">
@@ -230,12 +356,12 @@ function openProductDetail(productId) {
     </div>
     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
       <span class="product-brand-line" style="font-size:12px;">${p.brand} • ${p.category}${p.ml > 5 ? ' • ' + p.ml + 'ml' : ''}</span>
-      <span class="rating-inline">${icon('star', 'svg-xs')} ${p.rating} (${p.reviews.toLocaleString()} reviews)</span>
+      <span class="rating-inline">${icon('star', 'svg-xs')} ${p.rating} (${(p.reviews + reviews.length).toLocaleString()} reviews)</span>
     </div>
     <h2 style="font-size:21px; margin-bottom:8px;">${p.name}</h2>
     <div class="hairtype-mini-row" style="margin-bottom:12px;">
       ${p.hairTypes.map(h => `<span class="ht-chip">${h}</span>`).join('')}
-      <span class="affiliate-pill" style="margin-bottom:0;">${icon('external', 'svg-xs')} ${p.affiliatePartner}</span>
+      <span class="affiliate-pill" style="margin-bottom:0;">${icon('external', 'svg-xs')} Amazon Tracked</span>
       ${p.vipEligible ? '<span class="ht-chip" style="background:#fdf2f8; color:#db2777;">VIP 10% Eligible</span>' : ''}
     </div>
     <p class="muted" style="margin-bottom:12px;">${p.whyGood}</p>
@@ -251,9 +377,44 @@ function openProductDetail(productId) {
         <strong style="font-size:17px; color:${hasVipDeal ? '#db2777' : 'inherit'};">${formatMoney(finalPrice)}</strong>
       </div>
     </div>
-    <button class="btn btn-primary btn-lg full-width" onclick="addToCart('${p.id}'); closeProductDetail();">
-      Add to Bag — ${formatMoney(finalPrice)}
-    </button>
+    <div class="btn-row" style="flex-direction:column; margin-top:10px;">
+      <button class="btn btn-primary btn-lg full-width" onclick="addToCart('${p.id}'); closeProductDetail();">
+        Add to Bag — ${formatMoney(finalPrice)}
+      </button>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <a href="${amazonSingleUrl}" target="_blank" rel="noopener" class="btn btn-amazon btn-sm" style="text-decoration:none;">
+          Buy on Amazon
+        </a>
+        <button class="btn btn-soft btn-sm" onclick="shareAppOrProduct('${p.id}')">
+          Share (+30 pts)
+        </button>
+      </div>
+    </div>
+
+    <!-- Gamification: Write a Review to Earn +50 Points! -->
+    <div class="review-form-box">
+      <div class="product-brand-line">Community Reviews • Earn +50 Points</div>
+      <form onsubmit="submitProductReview(event, '${p.id}')">
+        <div class="star-picker">
+          ${[1, 2, 3, 4, 5].map(n => `
+            <button type="button" class="star-btn active" data-stars="${n}" onclick="setReviewStars(${n})">${n} ★</button>
+          `).join('')}
+        </div>
+        <div style="display:flex; gap:8px;">
+          <input id="reviewTextInput" type="text" class="text-input" placeholder="How did this work for your hair?" />
+          <button type="submit" class="btn btn-sm btn-primary">Post</button>
+        </div>
+      </form>
+      ${reviews.map(r => `
+        <div class="user-review-item">
+          <div style="display:flex; justify-content:space-between; font-weight:800; margin-bottom:2px;">
+            <span style="color:#d97706;">${'★'.repeat(r.stars)} • ${r.hairType} Hair</span>
+            <span class="muted" style="font-size:10.5px;">${r.date}</span>
+          </div>
+          <div>${r.text}</div>
+        </div>
+      `).join('')}
+    </div>
   `;
   document.getElementById('productDetailModal').classList.remove('hidden');
 }
@@ -270,7 +431,63 @@ function filterShop(category, btnEl) {
   renderShop(category);
 }
 
+function renderShopBundles() {
+  const container = document.getElementById('shopBundlesList');
+  if (!container) return;
+
+  // Put the Recommended by Leia bundle first!
+  const sorted = [...HAIR_BUNDLES].sort((a, b) => {
+    if (a.routineId === state.recommendedRoutineId) return -1;
+    if (b.routineId === state.recommendedRoutineId) return 1;
+    return 0;
+  });
+
+  container.innerHTML = sorted.map(b => {
+    const isLeiaRec = b.routineId === state.recommendedRoutineId;
+    const items = b.productIds.map(getProduct).filter(Boolean);
+    const totalBundlePrice = items.reduce((s, p) => s + getPrice(p), 0);
+
+    return `
+      <div class="bundle-card ${isLeiaRec ? 'leia-rec' : ''}">
+        ${isLeiaRec ? `
+          <div class="rec-by-leia-pill">
+            <img src="leia-avatar-logo.jpg" alt="Leia" />
+            <span>Recommended by Leia for your hair</span>
+          </div>
+        ` : ''}
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+          <div>
+            <div class="product-brand-line">${b.bestFor} • ${items.length} Products</div>
+            <h3 style="font-size:16.5px;">${b.name}</h3>
+            <div class="muted" style="font-size:12px;">${b.tagline}</div>
+          </div>
+          <div style="text-align:right; flex-shrink:0;">
+            <div class="price-now">${formatMoney(totalBundlePrice)}</div>
+          </div>
+        </div>
+        <div class="bundle-thumbs">
+          ${items.map(p => `
+            <div class="bundle-thumb-item" onclick="openProductDetail('${p.id}')">
+              <img src="${p.image}" alt="${p.name}" loading="lazy" />
+              <div class="bundle-thumb-name">${p.brand}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div style="display:grid; grid-template-columns:1.2fr 1fr; gap:8px;">
+          <button class="btn btn-sm btn-amazon" onclick='openAmazonBundle(${JSON.stringify(b.productIds)}, "${b.name}")'>
+            Order Bundle on Amazon
+          </button>
+          <button class="btn btn-sm btn-soft" onclick="addRoutineProductsToCart('${b.routineId}')">
+            + Add to Bag
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
 function renderShop(category = 'All') {
+  renderShopBundles();
   const list = category === 'All' ? PRODUCTS : PRODUCTS.filter(p => p.category === category);
   document.getElementById('shopGridHeading').textContent = category === 'All' ? 'All Top Products' : category;
   document.getElementById('shopProductGrid').innerHTML = list.map(renderProductCard).join('');
@@ -387,10 +604,23 @@ function renderCart() {
       <div class="cart-row cart-total"><span>Total</span><span>${formatMoney(total)}</span></div>
     </div>
     <p class="muted" style="font-size:11.5px; margin-bottom:10px; text-align:center;">
-      Affiliate-ready checkout demo: each product links to Amazon, Bol.com or Douglas with Leia's partner ID.
+      1-click Amazon Cart adds all selected products directly into your own Amazon basket with full Amazon delivery &amp; tracking!
     </p>
-    <button class="btn btn-primary btn-lg full-width" onclick="checkoutCart(${earnedPts})">Order Now &amp; Earn +${earnedPts} Points</button>
+    <div class="btn-row" style="flex-direction:column;">
+      <button class="btn btn-amazon btn-lg full-width" onclick="checkoutOnAmazon(${earnedPts})">
+        Order Entire Bag on Amazon Cart (+${earnedPts} pts)
+      </button>
+      <button class="btn btn-soft full-width" onclick="checkoutCart(${earnedPts})">
+        Demo Checkout &amp; Set Restock Reminders
+      </button>
+    </div>
   `;
+}
+
+function checkoutOnAmazon(earnedPts) {
+  const url = buildAmazonCartUrl(state.cart);
+  checkoutCart(earnedPts);
+  window.open(url, '_blank', 'noopener');
 }
 
 function removeFromCart(productId) {
@@ -477,7 +707,7 @@ function toggleRoutineStep(routineId, stepIdx) {
   state.checkedSteps[key] = !state.checkedSteps[key];
   localStorage.setItem('leia_checked_steps', JSON.stringify(state.checkedSteps));
   if (state.checkedSteps[key]) {
-    addPoints(10, 'Routine step completed');
+    addPoints(10, 'Routine step completed', 'routine');
   }
   renderRoutines();
   renderHomeFavoriteRoutine();
@@ -535,11 +765,25 @@ function renderHomeFavoriteRoutine() {
 
 function renderRoutines() {
   const list = document.getElementById('routinesList');
-  list.innerHTML = HAIR_ROUTINES.map(r => {
+  // Put Recommended by Leia routine at the very top!
+  const sorted = [...HAIR_ROUTINES].sort((a, b) => {
+    if (a.id === state.recommendedRoutineId) return -1;
+    if (b.id === state.recommendedRoutineId) return 1;
+    return 0;
+  });
+
+  list.innerHTML = sorted.map(r => {
     const isFav = state.favoriteRoutineId === r.id;
+    const isLeiaRec = state.recommendedRoutineId === r.id;
     const bundleProducts = r.productIds.map(getProduct).filter(Boolean);
     return `
       <div class="routine-card ${isFav ? 'is-fav' : ''}">
+        ${isLeiaRec ? `
+          <div class="rec-by-leia-pill">
+            <img src="leia-avatar-logo.jpg" alt="Leia" />
+            <span>Recommended by Leia</span>
+          </div>
+        ` : ''}
         <div class="routine-head">
           <div>
             <div class="tip-cat">${r.bestFor}</div>
@@ -866,9 +1110,13 @@ function renderOnboarding() {
   } else if (onboardingState.step === 'results') {
     bar.style.width = '100%';
     const picks = computeOnboardingRecommendations();
+    const recRoutine = computeRecommendedRoutine();
+    state.recommendedRoutineId = recRoutine.id;
+    localStorage.setItem('leia_recommended_routine', recRoutine.id);
     state.recommendedIds = picks.map(p => p.id);
     state.recommendedSource = `${onboardingState.answers.hairType || 'Your'} Hair Reviews`;
     renderShop('All');
+    renderRoutines();
 
     const hType = onboardingState.answers.hairType || 'Wavy';
     const hLen = onboardingState.answers.hairLength || 'Medium';
@@ -881,17 +1129,28 @@ function renderOnboarding() {
         <div class="leia-mascot-stage" style="width:94px;height:94px;">
           <img src="leia-celebrate.jpg" alt="Leia celebrating your results" />
         </div>
-        <div class="leia-speech">"Yay! I found your highest-rated matches!"</div>
-        <h2>Your Review-Matched Picks</h2>
+        <div class="leia-speech">"Yay! I found your best routine &amp; matches!"</div>
+        <h2>Your Hair Plan is Ready</h2>
         <div class="profile-summary-pills">
           <span class="profile-pill">${hType}</span>
           <span class="profile-pill">${hLen}</span>
           <span class="profile-pill">${hCol}</span>
           <span class="profile-pill">${goal}</span>
         </div>
-        <p class="muted" style="margin-bottom:14px;">
-          Matched from verified positive reviews by people with <strong>${hType.toLowerCase()}, ${hLen.toLowerCase()}</strong> hair. A 250ml bottle lasts <strong>~${daysShampoo} days</strong> — Leia will remind you 7 days before it runs out!
+        <p class="muted" style="margin-bottom:12px;">
+          Matched from verified positive reviews by people with <strong>${hType.toLowerCase()}, ${hLen.toLowerCase()}</strong> hair. A 250ml bottle lasts <strong>~${daysShampoo} days</strong>!
         </p>
+      </div>
+
+      <!-- Recommended by Leia Routine Highlight -->
+      <div class="card" style="border:2px solid #ec4899; background:#fff7fb; margin-bottom:12px; padding:13px;">
+        <div class="rec-by-leia-pill">
+          <img src="leia-avatar-logo.jpg" alt="Leia" />
+          <span>Recommended by Leia</span>
+        </div>
+        <h3 style="font-size:16.5px;">${recRoutine.name}</h3>
+        <div class="muted" style="font-size:12px; margin:3px 0 8px;">${recRoutine.schedule} • “${recRoutine.leiaNote}”</div>
+        <button class="btn btn-sm btn-primary" onclick="setFavoriteRoutine('${recRoutine.id}')">Save as My Favorite Routine</button>
       </div>
 
       <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:16px;">
@@ -992,6 +1251,16 @@ function runThinkingSequence() {
   }, 4200);
 }
 
+function computeRecommendedRoutine() {
+  const hType = (onboardingState.answers.hairType || '').toLowerCase();
+  const goal = (onboardingState.answers.goal || '').toLowerCase();
+  if (hType.includes('curl') || hType.includes('coil')) return getRoutine('bouncy-curl-routine');
+  if (goal.includes('scalp') || onboardingState.tags.includes('oily')) return getRoutine('fresh-scalp-routine');
+  if (goal.includes('tangle')) return getRoutine('no-ouch-detangle-routine');
+  if (goal.includes('strong') || onboardingState.tags.includes('damaged')) return getRoutine('deep-repair-routine');
+  return getRoutine('glass-hair-routine');
+}
+
 function computeOnboardingRecommendations() {
   const counts = {};
   onboardingState.tags.forEach(t => { counts[t] = (counts[t] || 0) + 1; });
@@ -1013,6 +1282,7 @@ function completeOnboardingToApp(targetTab) {
 window.addEventListener('DOMContentLoaded', () => {
   hydrateStaticIcons();
   updateVipUI();
+  renderGamification();
   renderShop('All');
   renderBuyAgain();
   renderHomeFavoriteRoutine();

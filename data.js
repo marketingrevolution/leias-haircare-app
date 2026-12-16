@@ -23,185 +23,71 @@ const ICONS = {
   clock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>`
 };
 
-// Bespoke luxury beauty product SVG generator — iconic brand-inspired packaging, crisp & zero text clipping
+// Amazon Associate Tag (replace with your live Amazon Associates tag when ready)
+const AMAZON_ASSOCIATE_TAG = 'leiashaircare-21';
+
+// Real e-commerce studio product photo renderer
 function renderProductIllustration(p) {
-  const id = p.id;
-
-  // 1. Olaplex No. 3 — iconic minimalist white bottle with bold "No.3"
-  if (id === 'olaplex-no3') {
-    return `
-      <svg class="bottle-svg" viewBox="0 0 88 104" fill="none">
-        <rect x="35" y="10" width="18" height="10" rx="3" fill="#1e1b24"/>
-        <rect x="24" y="20" width="40" height="72" rx="11" fill="#ffffff" stroke="#e2d9eb" stroke-width="2"/>
-        <rect x="29" y="34" width="30" height="44" rx="4" fill="#fafafa"/>
-        <text x="44" y="47" text-anchor="middle" font-size="6.5" font-weight="800" letter-spacing="0.8" fill="#1e1b24" font-family="Plus Jakarta Sans, sans-serif">OLAPLEX</text>
-        <text x="44" y="63" text-anchor="middle" font-size="13" font-weight="800" fill="#1e1b24" font-family="Fredoka, sans-serif">No.3</text>
-        <text x="44" y="73" text-anchor="middle" font-size="5.5" font-weight="700" fill="#7c3aed" font-family="Plus Jakarta Sans, sans-serif">100 ml</text>
-      </svg>`;
-  }
-
-  // 2. Gisou Honey Infused Hair Oil — iconic golden glass dropper bottle
-  if (id === 'gisou-honey-oil') {
-    return `
-      <svg class="bottle-svg" viewBox="0 0 88 104" fill="none">
-        <rect x="38" y="8" width="12" height="12" rx="5" fill="#fff7ed" stroke="#d97706" stroke-width="1.5"/>
-        <rect x="33" y="19" width="22" height="7" rx="3" fill="#f59e0b"/>
-        <path d="M23 38C23 30 30 26 44 26C58 26 65 30 65 38V78C65 86 58 92 44 92C30 92 23 86 23 78V38Z" fill="#fde68a" stroke="#d97706" stroke-width="2.2"/>
-        <path d="M27 48H61V77C61 83 55 87 44 87C33 87 27 83 27 77V48Z" fill="#f59e0b" fill-opacity="0.35"/>
-        <rect x="30" y="45" width="28" height="28" rx="6" fill="#ffffff" fill-opacity="0.92"/>
-        <text x="44" y="58" text-anchor="middle" font-size="7.5" font-weight="800" fill="#b45309" font-family="Fredoka, sans-serif">gisou</text>
-        <text x="44" y="68" text-anchor="middle" font-size="5.5" font-weight="700" fill="#78350f" font-family="Plus Jakarta Sans, sans-serif">HONEY OIL</text>
-      </svg>`;
-  }
-
-  // 3. Moroccanoil Treatment — iconic amber glass bottle with turquoise label
-  if (id === 'moroccanoil-treatment') {
-    return `
-      <svg class="bottle-svg" viewBox="0 0 88 104" fill="none">
-        <rect x="35" y="10" width="18" height="12" rx="3" fill="#1e293b"/>
-        <rect x="24" y="22" width="40" height="70" rx="9" fill="#92400e" stroke="#78350f" stroke-width="2"/>
-        <rect x="24" y="40" width="40" height="36" fill="#06b6d4"/>
-        <text x="44" y="57" text-anchor="middle" font-size="13" font-weight="800" fill="#f97316" font-family="Fredoka, sans-serif">M</text>
-        <text x="44" y="68" text-anchor="middle" font-size="5.3" font-weight="800" fill="#ffffff" font-family="Plus Jakarta Sans, sans-serif">TREATMENT</text>
-      </svg>`;
-  }
-
-  // 4. Kérastase Nutritive Bain Satin — iconic cream & warm coral salon bottle
-  if (id === 'kerastase-bain-satin') {
-    return `
-      <svg class="bottle-svg" viewBox="0 0 88 104" fill="none">
-        <rect x="32" y="10" width="24" height="12" rx="4" fill="#ea580c"/>
-        <rect x="24" y="22" width="40" height="70" rx="12" fill="#fff7ed" stroke="#fdba74" stroke-width="2"/>
-        <rect x="28" y="38" width="32" height="38" rx="6" fill="#ffffff"/>
-        <text x="44" y="53" text-anchor="middle" font-size="11" font-weight="800" fill="#c2410c" font-family="Fredoka, sans-serif">K</text>
-        <text x="44" y="64" text-anchor="middle" font-size="5.4" font-weight="800" fill="#9a3412" font-family="Plus Jakarta Sans, sans-serif">BAIN SATIN</text>
-        <text x="44" y="72" text-anchor="middle" font-size="5" font-weight="700" fill="#94a3b8" font-family="Plus Jakarta Sans, sans-serif">250 ml</text>
-      </svg>`;
-  }
-
-  // 5. OUAI Detox Shampoo — chic minimal matte white bottle with black pump
-  if (id === 'ouai-detox-shampoo') {
-    return `
-      <svg class="bottle-svg" viewBox="0 0 88 104" fill="none">
-        <path d="M38 11H54L56 15H38V11Z" fill="#0f172a"/>
-        <rect x="40" y="15" width="8" height="8" fill="#334155"/>
-        <rect x="24" y="23" width="40" height="69" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
-        <rect x="28" y="39" width="32" height="36" rx="5" fill="#ecfdf5"/>
-        <text x="44" y="55" text-anchor="middle" font-size="9.5" font-weight="800" letter-spacing="1.2" fill="#0f172a" font-family="Plus Jakarta Sans, sans-serif">OUAI</text>
-        <text x="44" y="66" text-anchor="middle" font-size="5.5" font-weight="800" fill="#059669" font-family="Plus Jakarta Sans, sans-serif">DETOX</text>
-      </svg>`;
-  }
-
-  // 6. K18 Leave-In Repair Mask — sleek modern clinical silver-white pump
-  if (id === 'k18-repair-mask') {
-    return `
-      <svg class="bottle-svg" viewBox="0 0 88 104" fill="none">
-        <rect x="34" y="12" width="20" height="12" rx="4" fill="#334155"/>
-        <rect x="26" y="24" width="36" height="68" rx="9" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
-        <text x="44" y="56" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a" font-family="Fredoka, sans-serif">K18</text>
-        <text x="44" y="68" text-anchor="middle" font-size="5.4" font-weight="800" fill="#475569" font-family="Plus Jakarta Sans, sans-serif">REPAIR MASK</text>
-        <text x="44" y="77" text-anchor="middle" font-size="5" font-weight="700" fill="#94a3b8" font-family="Plus Jakarta Sans, sans-serif">50 ml</text>
-      </svg>`;
-  }
-
-  // 7. SheaMoisture Curl Smoothie — iconic pink/gold curl jar
-  if (p.bottleType === 'jar') {
-    return `
-      <svg class="bottle-svg" viewBox="0 0 88 104" fill="none">
-        <rect x="18" y="28" width="52" height="13" rx="6" fill="#db2777"/>
-        <rect x="15" y="40" width="58" height="48" rx="13" fill="#fff1f2" stroke="#f472b6" stroke-width="2.2"/>
-        <rect x="21" y="49" width="46" height="30" rx="7" fill="#ffffff"/>
-        <text x="44" y="62" text-anchor="middle" font-size="7" font-weight="800" fill="#be185d" font-family="Fredoka, sans-serif">SHEA</text>
-        <text x="44" y="72" text-anchor="middle" font-size="5.2" font-weight="800" fill="#9d174d" font-family="Plus Jakarta Sans, sans-serif">CURL SMOOTHIE</text>
-      </svg>`;
-  }
-
-  // 8. Color Wow Dream Coat — iconic silver-lavender mist spray
-  if (p.bottleType === 'spray') {
-    return `
-      <svg class="bottle-svg" viewBox="0 0 88 104" fill="none">
-        <rect x="36" y="10" width="16" height="14" rx="4" fill="#1e1b4b"/>
-        <rect x="48" y="13" width="9" height="4" rx="2" fill="#7c3aed"/>
-        <rect x="26" y="25" width="36" height="67" rx="11" fill="#ede9fe" stroke="#8b5cf6" stroke-width="2.2"/>
-        <rect x="30" y="40" width="28" height="36" rx="6" fill="#ffffff"/>
-        <text x="44" y="54" text-anchor="middle" font-size="7.5" font-weight="800" fill="#5b21b6" font-family="Fredoka, sans-serif">WOW</text>
-        <text x="44" y="65" text-anchor="middle" font-size="5.2" font-weight="800" fill="#7c3aed" font-family="Plus Jakarta Sans, sans-serif">DREAM COAT</text>
-      </svg>`;
-  }
-
-  // 9. Tangle Teezer Brush — sleek pastel pink detangler
-  if (p.bottleType === 'brush') {
-    return `
-      <svg class="bottle-svg" viewBox="0 0 88 104" fill="none">
-        <rect x="24" y="12" width="40" height="50" rx="20" fill="#ec4899"/>
-        <rect x="29" y="18" width="30" height="38" rx="15" fill="#fdf2f8"/>
-        <circle cx="37" cy="28" r="2.2" fill="#db2777"/><circle cx="44" cy="28" r="2.2" fill="#db2777"/><circle cx="51" cy="28" r="2.2" fill="#db2777"/>
-        <circle cx="37" cy="37" r="2.2" fill="#db2777"/><circle cx="44" cy="37" r="2.2" fill="#db2777"/><circle cx="51" cy="37" r="2.2" fill="#db2777"/>
-        <circle cx="37" cy="46" r="2.2" fill="#db2777"/><circle cx="44" cy="46" r="2.2" fill="#db2777"/><circle cx="51" cy="46" r="2.2" fill="#db2777"/>
-        <rect x="38" y="60" width="12" height="32" rx="6" fill="#ec4899"/>
-      </svg>`;
-  }
-
-  // 10. Slip Pure Silk Scrunchies (3-Pack)
-  return `
-    <svg class="bottle-svg" viewBox="0 0 88 104" fill="none">
-      <circle cx="34" cy="46" r="18" stroke="#f472b6" stroke-width="11" stroke-dasharray="9 3"/>
-      <circle cx="54" cy="54" r="18" stroke="#c084fc" stroke-width="11" stroke-dasharray="9 3"/>
-      <circle cx="42" cy="64" r="16" stroke="#fbcfe8" stroke-width="10" stroke-dasharray="8 3"/>
-    </svg>`;
+  return `<img src="${p.image}" alt="${p.brand} ${p.name}" class="product-real-img" loading="lazy" />`;
 }
 
-// 10 Real, Beloved Haircare Products (affiliate-ready structure for Amazon, Bol.com & Beauty Partners)
+// 10 Real, Beloved Haircare Products with real product photos & Amazon ASINs
 const PRODUCTS = [
   {
     id: 'kerastase-bain-satin',
     vipEligible: true,
-    name: 'Nutritive Bain Satin Hydrating Shampoo',
-    brand: 'Kérastase',
+    asin: 'B08MBWGWBQ',
+    image: 'products/gisou-honey-wash.jpg',
+    name: 'Honey Gloss Hydrating Hair Wash',
+    brand: 'Gisou',
     category: 'Shampoo',
     bottleType: 'bottle',
     ml: 250,
-    price: 28.50,
+    price: 29.00,
     rating: 4.9,
-    reviews: 1420,
-    reviewSource: 'Amazon & Douglas',
-    affiliatePartner: 'Amazon / Bol.com',
-    affiliateUrl: '#affiliate-ready-kerastase',
-    color: '#FFF1E6',
-    accent: '#E07A5F',
+    reviews: 1840,
+    reviewSource: 'Amazon & Sephora',
+    affiliatePartner: 'Amazon',
+    affiliateUrl: '#affiliate-ready-gisou-wash',
+    color: '#FFF7DB',
+    accent: '#D97706',
     restockDays: 42,
     hairTypes: ['Dry', 'Normal', 'Wavy'],
     tags: ['dry', 'normal', 'wavy', 'frizzy', 'shine'],
-    shortDesc: 'Iconic salon hydrating shampoo for soft, silky, weightless hair.',
-    whyGood: 'Plant-based proteins and niacinamide gently nourish dry lengths without making roots heavy.',
-    reviewQuote: '95% of reviewers with dry or wavy hair say it leaves hair salon-soft after the very first wash.'
+    shortDesc: 'Honey-infused hydrating shampoo for soft, silky, glossy hair.',
+    whyGood: 'Mirsalehi honey gently cleanses and nourishes dry lengths without weighing hair down.',
+    reviewQuote: '95% of reviewers with dry or wavy hair say it leaves hair super soft and glossy after 1 wash.'
   },
   {
     id: 'ouai-detox-shampoo',
     vipEligible: true,
-    name: 'Detox Clarifying Shampoo',
-    brand: 'OUAI',
+    asin: 'B0BS775L32',
+    image: 'products/olaplex-no4-shampoo.jpg',
+    name: 'No. 4D Clean Volume Detox Shampoo',
+    brand: 'Olaplex',
     category: 'Shampoo',
     bottleType: 'bottle',
-    ml: 300,
-    price: 32.00,
+    ml: 250,
+    price: 30.00,
     rating: 4.8,
-    reviews: 2180,
-    reviewSource: 'Sephora & Amazon',
-    affiliatePartner: 'Amazon / Douglas',
-    affiliateUrl: '#affiliate-ready-ouai',
-    color: '#E6F9F0',
-    accent: '#10B981',
-    restockDays: 55,
+    reviews: 2480,
+    reviewSource: 'Amazon & Sephora',
+    affiliatePartner: 'Amazon',
+    affiliateUrl: '#affiliate-ready-olaplex-4d',
+    color: '#F1F5F9',
+    accent: '#475569',
+    restockDays: 50,
     hairTypes: ['Oily', 'Straight', 'Flaky Scalp'],
     tags: ['oily', 'greasy', 'flakes', 'dandruff', 'itchy', 'buildup'],
-    shortDesc: 'Apple cider vinegar clarifying wash that melts away grease, chlorine & buildup.',
-    whyGood: 'Deeply refreshes oily scalps and removes hard-water minerals while keratin keeps strands smooth.',
-    reviewQuote: '93% of reviewers with oily roots noticed fresher, bouncier hair for 2 extra days.'
+    shortDesc: 'Light-as-air detox cleanser that lifts away grease, buildup & revives volume.',
+    whyGood: 'Refreshes oily roots and scalp buildup with zero powdery residue while keeping hair bouncy.',
+    reviewQuote: '93% of reviewers with oily roots noticed fresher, cleaner volume for 2 extra days.'
   },
   {
     id: 'olaplex-no3',
     vipEligible: false,
+    asin: 'B00SNM5US4',
+    image: 'products/olaplex-no3.jpg',
     name: 'No. 3 Hair Perfector Bond Repair',
     brand: 'Olaplex',
     category: 'Treatment',
@@ -211,7 +97,7 @@ const PRODUCTS = [
     rating: 4.9,
     reviews: 9840,
     reviewSource: 'Amazon & Bol.com',
-    affiliatePartner: 'Amazon / Bol.com',
+    affiliatePartner: 'Amazon',
     affiliateUrl: '#affiliate-ready-olaplex3',
     color: '#F3E8FF',
     accent: '#9333EA',
@@ -225,6 +111,8 @@ const PRODUCTS = [
   {
     id: 'gisou-honey-oil',
     vipEligible: true,
+    asin: 'B08MBWGWBQ',
+    image: 'products/gisou-honey-oil.jpg',
     name: 'Honey Infused Hair Oil',
     brand: 'Gisou',
     category: 'Hair Oil',
@@ -233,8 +121,8 @@ const PRODUCTS = [
     price: 39.00,
     rating: 4.9,
     reviews: 3410,
-    reviewSource: 'Sephora & Douglas',
-    affiliatePartner: 'Douglas / Affiliate',
+    reviewSource: 'Amazon & Sephora',
+    affiliatePartner: 'Amazon',
     affiliateUrl: '#affiliate-ready-gisou',
     color: '#FFF7DB',
     accent: '#D97706',
@@ -248,6 +136,8 @@ const PRODUCTS = [
   {
     id: 'moroccanoil-treatment',
     vipEligible: true,
+    asin: 'B003AY949G',
+    image: 'products/moroccanoil-treatment.jpg',
     name: 'Moroccanoil Treatment Original',
     brand: 'Moroccanoil',
     category: 'Hair Oil',
@@ -257,7 +147,7 @@ const PRODUCTS = [
     rating: 4.9,
     reviews: 7650,
     reviewSource: 'Amazon & Bol.com',
-    affiliatePartner: 'Amazon / Bol.com',
+    affiliatePartner: 'Amazon',
     affiliateUrl: '#affiliate-ready-moroccanoil',
     color: '#E0F2FE',
     accent: '#0284C7',
@@ -271,6 +161,8 @@ const PRODUCTS = [
   {
     id: 'sheamoisture-curl-smoothie',
     vipEligible: true,
+    asin: 'B0038TVH3Y',
+    image: 'products/sheamoisture-curl-smoothie.jpg',
     name: 'Coconut & Hibiscus Curl Enhancing Smoothie',
     brand: 'SheaMoisture',
     category: 'Conditioner',
@@ -280,7 +172,7 @@ const PRODUCTS = [
     rating: 4.8,
     reviews: 5120,
     reviewSource: 'Amazon & Bol.com',
-    affiliatePartner: 'Amazon / Bol.com',
+    affiliatePartner: 'Amazon',
     affiliateUrl: '#affiliate-ready-sheamoisture',
     color: '#FCE7F3',
     accent: '#DB2777',
@@ -294,6 +186,8 @@ const PRODUCTS = [
   {
     id: 'colorwow-dream-coat',
     vipEligible: false,
+    asin: 'B073CWSQ51',
+    image: 'products/colorwow-dream-coat.jpg',
     name: 'Dream Coat Supernatural Anti-Frizz Spray',
     brand: 'Color Wow',
     category: 'Treatment',
@@ -303,7 +197,7 @@ const PRODUCTS = [
     rating: 4.8,
     reviews: 6290,
     reviewSource: 'Amazon & Sephora',
-    affiliatePartner: 'Amazon / Douglas',
+    affiliatePartner: 'Amazon',
     affiliateUrl: '#affiliate-ready-colorwow',
     color: '#EDE9FE',
     accent: '#7C3AED',
@@ -317,6 +211,8 @@ const PRODUCTS = [
   {
     id: 'k18-repair-mask',
     vipEligible: false,
+    asin: 'B0961ZS96M',
+    image: 'products/k18-repair-mask.jpg',
     name: 'Leave-In Molecular Repair Hair Mask',
     brand: 'K18',
     category: 'Treatment',
@@ -325,8 +221,8 @@ const PRODUCTS = [
     price: 59.00,
     rating: 4.9,
     reviews: 4100,
-    reviewSource: 'Sephora & Douglas',
-    affiliatePartner: 'Douglas / Affiliate',
+    reviewSource: 'Amazon & Sephora',
+    affiliatePartner: 'Amazon',
     affiliateUrl: '#affiliate-ready-k18',
     color: '#F1F5F9',
     accent: '#475569',
@@ -340,6 +236,8 @@ const PRODUCTS = [
   {
     id: 'tangle-teezer',
     vipEligible: true,
+    asin: 'B07D395945',
+    image: 'products/tangle-teezer.jpg',
     name: 'The Ultimate Detangler Wet Brush',
     brand: 'Tangle Teezer',
     category: 'Tools',
@@ -349,7 +247,7 @@ const PRODUCTS = [
     rating: 4.9,
     reviews: 8920,
     reviewSource: 'Amazon & Bol.com',
-    affiliatePartner: 'Amazon / Bol.com',
+    affiliatePartner: 'Amazon',
     affiliateUrl: '#affiliate-ready-tangleteezer',
     color: '#FDE8F3',
     accent: '#EC4899',
@@ -363,6 +261,8 @@ const PRODUCTS = [
   {
     id: 'slip-silk-scrunchies',
     vipEligible: false,
+    asin: 'B07DBV9ZHF',
+    image: 'products/slip-silk-scrunchies.jpg',
     name: 'Pure Mulberry Silk Scrunchies (3-Pack)',
     brand: 'Slip',
     category: 'Tools',
@@ -371,8 +271,8 @@ const PRODUCTS = [
     price: 22.00,
     rating: 4.9,
     reviews: 2840,
-    reviewSource: 'Sephora & Amazon',
-    affiliatePartner: 'Amazon / Douglas',
+    reviewSource: 'Amazon & Sephora',
+    affiliatePartner: 'Amazon',
     affiliateUrl: '#affiliate-ready-slip',
     color: '#FCE7F3',
     accent: '#F472B6',
@@ -382,6 +282,42 @@ const PRODUCTS = [
     shortDesc: 'Ultra-gentle 100% silk hair ties that prevent creases and breakage overnight.',
     whyGood: 'Glides off hair without snagging — ideal for protective braids and ponytails.',
     reviewQuote: '95% of reviewers noticed zero hair dents and way less morning bedhead.'
+  }
+];
+
+// Complete Haircare Bundles (Shampoo + Conditioner/Treatment + Oil + Brush -> 1-Click Amazon Cart!)
+const HAIR_BUNDLES = [
+  {
+    id: 'bundle-glass-hair',
+    routineId: 'glass-hair-routine',
+    name: 'Complete Glass Hair & Shine Bundle',
+    tagline: 'Shampoo + Anti-Frizz Spray + Honey Oil + Detangler Brush',
+    bestFor: 'Wavy, Straight & Frizzy Hair',
+    productIds: ['kerastase-bain-satin', 'colorwow-dream-coat', 'gisou-honey-oil', 'tangle-teezer']
+  },
+  {
+    id: 'bundle-bouncy-curls',
+    routineId: 'bouncy-curl-routine',
+    name: 'Complete Bouncy Curls Care Bundle',
+    tagline: 'Hydrating Wash + Curl Smoothie + Wet Brush + Silk Scrunchies',
+    bestFor: 'Curly, Coily & Dry Hair',
+    productIds: ['kerastase-bain-satin', 'sheamoisture-curl-smoothie', 'tangle-teezer', 'slip-silk-scrunchies']
+  },
+  {
+    id: 'bundle-fresh-volume',
+    routineId: 'fresh-scalp-routine',
+    name: 'Fresh Scalp & Volume Reset Bundle',
+    tagline: 'Detox Shampoo + Lightweight Honey Oil + Silk Scrunchies',
+    bestFor: 'Oily Roots & Fine Hair',
+    productIds: ['ouai-detox-shampoo', 'gisou-honey-oil', 'slip-silk-scrunchies']
+  },
+  {
+    id: 'bundle-deep-repair',
+    routineId: 'deep-repair-routine',
+    name: 'Salon Bond Repair & Gloss Bundle',
+    tagline: 'Olaplex No.3 + K18 Repair Mask + Moroccanoil + Wet Brush',
+    bestFor: 'Damaged, Colored & Split Ends',
+    productIds: ['olaplex-no3', 'k18-repair-mask', 'moroccanoil-treatment', 'tangle-teezer']
   }
 ];
 

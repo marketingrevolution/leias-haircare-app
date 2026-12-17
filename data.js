@@ -23,8 +23,32 @@ const ICONS = {
   clock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>`
 };
 
-// Amazon Associate Tag (replace with your live Amazon Associates tag when ready)
-const AMAZON_ASSOCIATE_TAG = 'leiashaircare-21';
+// Amazon Regional Stores & Associate Tags (auto-detected by user country/timezone; replace tags once Amazon Associates / OneLink is active)
+const AMAZON_STORES = {
+  ES: { code: 'ES', label: 'Spain', domain: 'amazon.es', currency: '€', tag: 'leiashaircare-es-21' },
+  NL: { code: 'NL', label: 'Netherlands', domain: 'amazon.nl', currency: '€', tag: 'leiashaircare-nl-21' },
+  UK: { code: 'UK', label: 'United Kingdom', domain: 'amazon.co.uk', currency: '£', tag: 'leiashaircare-uk-21' },
+  DE: { code: 'DE', label: 'Germany', domain: 'amazon.de', currency: '€', tag: 'leiashaircare-de-21' },
+  US: { code: 'US', label: 'United States', domain: 'amazon.com', currency: '$', tag: 'leiashaircare-20' }
+};
+
+// Future n8n + Amazon PA-API 5.0 Live Stock Webhook (leave empty in demo mode)
+const STOCK_CHECK_WEBHOOK_URL = '';
+
+function detectUserAmazonStore() {
+  const saved = localStorage.getItem('leia_amazon_store');
+  if (saved && AMAZON_STORES[saved]) return saved;
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    const lang = (navigator.language || '').toLowerCase();
+    if (tz.includes('Madrid') || tz.includes('Canary') || lang.startsWith('es')) return 'ES';
+    if (tz.includes('Amsterdam') || tz.includes('Brussels') || lang.startsWith('nl')) return 'NL';
+    if (tz.includes('London') || lang === 'en-gb') return 'UK';
+    if (tz.includes('Berlin') || lang.startsWith('de')) return 'DE';
+    if (tz.startsWith('America/') || lang === 'en-us') return 'US';
+  } catch {}
+  return 'NL';
+}
 
 // Real e-commerce studio product photo renderer
 function renderProductIllustration(p) {

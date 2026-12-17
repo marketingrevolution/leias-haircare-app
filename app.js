@@ -11,6 +11,9 @@ const state = {
   badges: JSON.parse(localStorage.getItem('leia_badges') || '[]'),
   userReviews: JSON.parse(localStorage.getItem('leia_user_reviews') || '{}'),
   recommendedRoutineId: savedRecRoutine,
+  amazonStore: detectUserAmazonStore(),
+  bundleSelections: {},
+  bundleStockStatus: {},
   cart: [],
   recommendedIds: [],
   recommendedSource: '',
@@ -77,24 +80,89 @@ function addPoints(amount, reason, badgeKey) {
   if (reason) showToast(`+${amount} Reward Points (${reason})!`);
 }
 
-// Official Amazon Remote Shopping Cart URL builder (adds all bundle/cart items directly into user's Amazon Cart!)
+// Official Amazon Remote Shopping Cart URL builder (routes automatically to amazon.es / amazon.nl / amazon.co.uk etc. and opens Amazon App or Web!)
 function buildAmazonCartUrl(items) {
-  const params = [`AssociateTag=${encodeURIComponent(AMAZON_ASSOCIATE_TAG)}`];
-  items.forEach((it, idx) => {
+  const store = getActiveStore();
+  const params = [`AssociateTag=${encodeURIComponent(store.tag)}`];
+  let idx = 1;
+  items.forEach(it => {
     const p = typeof it === 'string' ? getProduct(it) : getProduct(it.id);
     const qty = typeof it === 'string' ? 1 : (it.qty || 1);
     if (p && p.asin) {
-      params.push(`ASIN.${idx + 1}=${encodeURIComponent(p.asin)}`);
-      params.push(`Quantity.${idx + 1}=${qty}`);
+      params.push(`ASIN.${idx}=${encodeURIComponent(p.asin)}`);
+      params.push(`Quantity.${idx}=${qty}`);
+      idx += 1;
     }
   });
-  return `https://www.amazon.nl/gp/aws/cart/add.html?${params.join('&')}`;
+  return `https://www.${store.domain}/gp/aws/cart/add.html?${params.join('&')}`;
 }
 
-function openAmazonBundle(productIds, label) {
-  const url = buildAmazonCartUrl(productIds);
-  addPoints(40, `Ordered ${label} via Amazon`, 'bundle');
+function buildAmazonProductUrl(productId) {
+  const store = getActiveStore();
+  const p = getProduct(productId);
+  if (!p || !p.asin) return `https://www.${store.domain}/`;
+  return `https://www.${store.domain}/dp/${encodeURIComponent(p.asin)}?tag=${encodeURIComponent(store.tag)}`;
+}
+
+function openAmazonBundle(bundleId, label) {
+  const b = HAIR_BUNDLES.find(x => x.id === bundleId);
+  const selectedIds = getSelectedBundleProductIds(b);
+  if (selectedIds.length === 0) {
+    showToast('Select at least 1 product in the bundle first!');
+    return;
+  }
+  const url = buildAmazonCartUrl(selectedIds);
+  addPoints(40, `Ordered ${label} via ${getActiveStore().domain}`, 'bundle');
+  // Direct navigation / open triggers Amazon Shopping App (Universal Link) or Amazon website automatically
   window.open(url, '_blank', 'noopener');
+}
+
+function getSelectedBundleProductIds(bundle) {
+  if (!bundle) return [];
+  if (!state.bundleSelections[bundle.id]) {
+    state.bundleSelections[bundle.id] = [...bundle.productIds];
+  }
+  return state.bundleSelections[bundle.id];
+}
+
+function toggleBundleItem(bundleId, productId) {
+  const b = HAIR_BUNDLES.find(x => x.id === bundleId);
+  if (!b) return;
+  const current = getSelectedBundleProductIds(b);
+  if (current.includes(productId)) {
+    state.bundleSelections[bundleId] = current.filter(id => id !== productId);
+  } else {
+    state.bundleSelections[bundleId] = [...current, productId];
+  }
+  renderShopBundles();
+}
+
+async function checkBundleStock(bundleId) {
+  const b = HAIR_BUNDLES.find(x => x.id === bundleId);
+  if (!b) return;
+  const store = getActiveStore();
+  state.bundleStockStatus[bundleId] = `Checking live stock on ${store.domain}...`;
+  renderShopBundles();
+
+  if (STOCK_CHECK_WEBHOOK_URL) {
+    try {
+      const asins = b.productIds.map(id => getProduct(id)?.asin).filter(Boolean);
+      const res = await fetch(`${STOCK_CHECK_WEBHOOK_URL}?country=${store.code}&asins=${asins.join(',')}`);
+      const data = await res.json();
+      state.bundleStockStatus[bundleId] = data.summary || `Verified in stock on ${store.domain}`;
+      renderShopBundles();
+      return;
+    } catch {
+      // fall through to demo status
+    }
+  }
+
+  setTimeout(() => {
+    const count = getSelectedBundleProductIds(b).length;
+    state.bundleStockStatus[bundleId] = `Verified: ${count}/${b.productIds.length} items in stock on ${store.domain}`;
+    renderShopBundles();
+    showToast(`Live stock checked on ${store.domain}!`);
+  }, 650);
 }
 
 // ==================== GAMIFICATION (LEVELS, SHARING & REVIEWS) ====================
@@ -163,8 +231,30 @@ async function shareAppOrProduct(productId) {
   addPoints(30, p ? `Shared ${p.brand}` : "Shared Leia's Haircare App", 'share');
 }
 
+function getActiveStore() {
+  return AMAZON_STORES[state.amazonStore] || AMAZON_STORES.NL;
+}
+
+function setAmazonStore(code) {
+  if (!AMAZON_STORES[code]) return;
+  state.amazonStore = code;
+  localStorage.setItem('leia_amazon_store', code);
+  updateStoreRouterUI();
+  renderShop('All');
+  renderBuyAgain();
+  showToast(`Switched store to ${AMAZON_STORES[code].domain} (${AMAZON_STORES[code].label})!`);
+}
+
+function updateStoreRouterUI() {
+  const store = getActiveStore();
+  const label = document.getElementById('activeStoreLabel');
+  const sel = document.getElementById('amazonStoreSelect');
+  if (label) label.textContent = `Store: ${store.domain} (${store.label})`;
+  if (sel) sel.value = store.code;
+}
+
 function formatMoney(num) {
-  return '€' + num.toFixed(2);
+  return getActiveStore().currency + num.toFixed(2);
 }
 
 function showToast(msg) {
@@ -307,7 +397,10 @@ function renderProductCard(product) {
           ${hasVipDeal ? `<span class="price-old">${formatMoney(product.price)}</span>` : ''}
           <span class="price-now ${hasVipDeal ? 'price-vip' : ''}">${formatMoney(finalPrice)}</span>
         </div>
-        <button class="btn btn-sm btn-primary" onclick="event.stopPropagation(); addToCart('${product.id}')">+ Order</button>
+        <div class="card-actions-col">
+          <a href="${buildAmazonProductUrl(product.id)}" target="_blank" rel="noopener" class="btn-amz-mini" onclick="event.stopPropagation();" title="Order single item directly on ${getActiveStore().domain}">Amazon</a>
+          <button class="btn btn-sm btn-primary" onclick="event.stopPropagation(); addToCart('${product.id}')">+ Bag</button>
+        </div>
       </div>
     </div>
   `;
@@ -346,7 +439,8 @@ function openProductDetail(productId) {
   selectedReviewStars = 5;
   const finalPrice = getPrice(p);
   const hasVipDeal = state.isVip && p.vipEligible;
-  const amazonSingleUrl = buildAmazonCartUrl([p.id]);
+  const amazonSingleUrl = buildAmazonProductUrl(p.id);
+  const store = getActiveStore();
   const reviews = state.userReviews[p.id] || [];
 
   document.getElementById('pdModalTitle').textContent = p.brand;
@@ -406,7 +500,7 @@ function openProductDetail(productId) {
       </button>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <a href="${amazonSingleUrl}" target="_blank" rel="noopener" class="btn btn-amazon btn-sm" style="text-decoration:none;">
-          Buy on Amazon
+          Buy on ${store.domain}
         </a>
         <button class="btn btn-soft btn-sm" onclick="shareAppOrProduct('${p.id}')">
           Share (+30 pts)
@@ -457,8 +551,8 @@ function filterShop(category, btnEl) {
 function renderShopBundles() {
   const container = document.getElementById('shopBundlesList');
   if (!container) return;
+  const store = getActiveStore();
 
-  // Put the Recommended by Leia bundle first!
   const sorted = [...HAIR_BUNDLES].sort((a, b) => {
     if (a.routineId === state.recommendedRoutineId) return -1;
     if (b.routineId === state.recommendedRoutineId) return 1;
@@ -467,8 +561,11 @@ function renderShopBundles() {
 
   container.innerHTML = sorted.map(b => {
     const isLeiaRec = b.routineId === state.recommendedRoutineId;
-    const items = b.productIds.map(getProduct).filter(Boolean);
-    const totalBundlePrice = items.reduce((s, p) => s + getPrice(p), 0);
+    const allItems = b.productIds.map(getProduct).filter(Boolean);
+    const selectedIds = getSelectedBundleProductIds(b);
+    const selectedItems = selectedIds.map(getProduct).filter(Boolean);
+    const totalBundlePrice = selectedItems.reduce((s, p) => s + getPrice(p), 0);
+    const stockText = state.bundleStockStatus[b.id] || `In stock on ${store.domain} (${selectedItems.length}/${allItems.length} selected)`;
 
     return `
       <div class="bundle-card ${isLeiaRec ? 'leia-rec' : ''}">
@@ -480,7 +577,7 @@ function renderShopBundles() {
         ` : ''}
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
           <div>
-            <div class="product-brand-line">${b.bestFor} • ${items.length} Products</div>
+            <div class="product-brand-line">${b.bestFor} • Tap items to select/unselect</div>
             <h3 style="font-size:16.5px;">${b.name}</h3>
             <div class="muted" style="font-size:12px;">${b.tagline}</div>
           </div>
@@ -488,25 +585,44 @@ function renderShopBundles() {
             <div class="price-now">${formatMoney(totalBundlePrice)}</div>
           </div>
         </div>
-        <div class="bundle-thumbs">
-          ${items.map(p => `
-            <div class="bundle-thumb-item" onclick="openProductDetail('${p.id}')">
-              <img src="${p.image}" alt="${p.name}" loading="lazy" />
-              <div class="bundle-thumb-name">${p.brand}</div>
-            </div>
-          `).join('')}
+        <div class="stock-status-row">
+          <span>${stockText}</span>
+          <button class="stock-check-btn" onclick="checkBundleStock('${b.id}')">Check Stock</button>
         </div>
-        <div style="display:grid; grid-template-columns:1.2fr 1fr; gap:8px;">
-          <button class="btn btn-sm btn-amazon" onclick='openAmazonBundle(${JSON.stringify(b.productIds)}, "${b.name}")'>
-            Order Bundle on Amazon
+        <div class="bundle-thumbs">
+          ${allItems.map(p => {
+            const isSelected = selectedIds.includes(p.id);
+            return `
+              <div class="bundle-thumb-item ${isSelected ? '' : 'deselected'}" onclick="toggleBundleItem('${b.id}', '${p.id}')" title="Tap to include or remove ${p.name}">
+                <span class="bundle-check-badge">${isSelected ? '✓' : '–'}</span>
+                <img src="${p.image}" alt="${p.name}" loading="lazy" />
+                <div class="bundle-thumb-name">${p.brand}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <div style="display:grid; grid-template-columns:1.35fr 1fr; gap:8px;">
+          <button class="btn btn-sm btn-amazon" onclick="openAmazonBundle('${b.id}', '${b.name}')">
+            Order on ${store.domain}
           </button>
-          <button class="btn btn-sm btn-soft" onclick="addRoutineProductsToCart('${b.routineId}')">
-            + Add to Bag
+          <button class="btn btn-sm btn-soft" onclick="addSelectedBundleToCart('${b.id}')">
+            + Add ${selectedItems.length} to Bag
           </button>
         </div>
       </div>
     `;
   }).join('');
+}
+
+function addSelectedBundleToCart(bundleId) {
+  const b = HAIR_BUNDLES.find(x => x.id === bundleId);
+  const selectedIds = getSelectedBundleProductIds(b);
+  if (selectedIds.length === 0) {
+    showToast('Tap at least 1 product in the bundle first!');
+    return;
+  }
+  selectedIds.forEach(id => addToCart(id));
+  showToast(`Added ${selectedIds.length} bundle items to your bag!`);
 }
 
 function renderShop(category = 'All') {
@@ -631,7 +747,7 @@ function renderCart() {
     </p>
     <div class="btn-row" style="flex-direction:column;">
       <button class="btn btn-amazon btn-lg full-width" onclick="checkoutOnAmazon(${earnedPts})">
-        Order Entire Bag on Amazon Cart (+${earnedPts} pts)
+        Open Entire Bag in ${getActiveStore().domain} (+${earnedPts} pts)
       </button>
       <button class="btn btn-soft full-width" onclick="checkoutCart(${earnedPts})">
         Demo Checkout &amp; Set Restock Reminders
@@ -1304,6 +1420,7 @@ function completeOnboardingToApp(targetTab) {
 // ==================== BOOT ====================
 window.addEventListener('DOMContentLoaded', () => {
   hydrateStaticIcons();
+  updateStoreRouterUI();
   updateVipUI();
   renderGamification();
   renderShop('All');

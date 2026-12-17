@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body>
   <div class="bg-blobs" aria-hidden="true">
@@ -134,6 +134,21 @@
             <h1>Leia's Curated Shop</h1>
             <p id="shopVipNote">Real top-rated haircare products matched by verified reviews. Affiliate-ready &amp; VIP discount enabled!</p>
           </div>
+        </div>
+
+        <!-- Amazon Country / Store Auto-Router Bar -->
+        <div class="store-router-bar">
+          <div class="store-router-left">
+            <span class="store-dot"></span>
+            <span id="activeStoreLabel">Auto-detected: Amazon.nl (Netherlands)</span>
+          </div>
+          <select id="amazonStoreSelect" class="store-select" onchange="setAmazonStore(this.value)" aria-label="Choose Amazon country">
+            <option value="ES">Spain (amazon.es)</option>
+            <option value="NL">Netherlands (amazon.nl)</option>
+            <option value="UK">UK (amazon.co.uk)</option>
+            <option value="DE">Germany (amazon.de)</option>
+            <option value="US">USA (amazon.com)</option>
+          </select>
         </div>
 
         <!-- Complete Haircare Bundles (1-Click Amazon Cart!) -->
@@ -392,7 +407,7 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden"></div>
 
-  <script src="data.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="data.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

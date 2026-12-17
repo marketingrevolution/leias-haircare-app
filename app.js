@@ -80,7 +80,13 @@ function addPoints(amount, reason, badgeKey) {
   if (reason) showToast(`+${amount} Reward Points (${reason})!`);
 }
 
-// Official Amazon Remote Shopping Cart URL builder (routes automatically to amazon.es / amazon.nl / amazon.co.uk etc. and opens Amazon App or Web!)
+function getProductAsin(product) {
+  const store = getActiveStore();
+  if (!product) return '';
+  return (product.asins && product.asins[store.code]) || product.asin || '';
+}
+
+// Official Amazon Remote Shopping Cart URL builder (uses country-specific ASIN + Associate Tag & opens Amazon App or Web!)
 function buildAmazonCartUrl(items) {
   const store = getActiveStore();
   const params = [`AssociateTag=${encodeURIComponent(store.tag)}`];
@@ -88,8 +94,9 @@ function buildAmazonCartUrl(items) {
   items.forEach(it => {
     const p = typeof it === 'string' ? getProduct(it) : getProduct(it.id);
     const qty = typeof it === 'string' ? 1 : (it.qty || 1);
-    if (p && p.asin) {
-      params.push(`ASIN.${idx}=${encodeURIComponent(p.asin)}`);
+    const asin = getProductAsin(p);
+    if (asin) {
+      params.push(`ASIN.${idx}=${encodeURIComponent(asin)}`);
       params.push(`Quantity.${idx}=${qty}`);
       idx += 1;
     }
@@ -100,8 +107,9 @@ function buildAmazonCartUrl(items) {
 function buildAmazonProductUrl(productId) {
   const store = getActiveStore();
   const p = getProduct(productId);
-  if (!p || !p.asin) return `https://www.${store.domain}/`;
-  return `https://www.${store.domain}/dp/${encodeURIComponent(p.asin)}?tag=${encodeURIComponent(store.tag)}`;
+  const asin = getProductAsin(p);
+  if (!asin) return `https://www.${store.domain}/`;
+  return `https://www.${store.domain}/dp/${encodeURIComponent(asin)}?tag=${encodeURIComponent(store.tag)}`;
 }
 
 function openAmazonBundle(bundleId, label) {
@@ -548,6 +556,13 @@ function filterShop(category, btnEl) {
   renderShop(category);
 }
 
+function setBundleTier(bundleId, tier) {
+  const b = HAIR_BUNDLES.find(x => x.id === bundleId);
+  if (!b) return;
+  state.bundleSelections[bundleId] = tier === 'essential' ? [...b.essentialIds] : [...b.productIds];
+  renderShopBundles();
+}
+
 function renderShopBundles() {
   const container = document.getElementById('shopBundlesList');
   if (!container) return;
@@ -566,6 +581,7 @@ function renderShopBundles() {
     const selectedItems = selectedIds.map(getProduct).filter(Boolean);
     const totalBundlePrice = selectedItems.reduce((s, p) => s + getPrice(p), 0);
     const stockText = state.bundleStockStatus[b.id] || `In stock on ${store.domain} (${selectedItems.length}/${allItems.length} selected)`;
+    const isEssentialMode = selectedIds.length === b.essentialIds.length && b.essentialIds.every(id => selectedIds.includes(id));
 
     return `
       <div class="bundle-card ${isLeiaRec ? 'leia-rec' : ''}">
@@ -577,7 +593,7 @@ function renderShopBundles() {
         ` : ''}
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
           <div>
-            <div class="product-brand-line">${b.bestFor} • Tap items to select/unselect</div>
+            <div class="product-brand-line">${b.bestFor}</div>
             <h3 style="font-size:16.5px;">${b.name}</h3>
             <div class="muted" style="font-size:12px;">${b.tagline}</div>
           </div>
@@ -585,16 +601,28 @@ function renderShopBundles() {
             <div class="price-now">${formatMoney(totalBundlePrice)}</div>
           </div>
         </div>
+
+        <div class="bundle-why-box">
+          <strong>Why this combo works:</strong> ${b.whyItWorks}
+        </div>
+
+        <div class="bundle-tier-row">
+          <button class="tier-pill ${!isEssentialMode ? 'active' : ''}" onclick="setBundleTier('${b.id}', 'complete')">Complete (${b.productIds.length} steps)</button>
+          <button class="tier-pill ${isEssentialMode ? 'active' : ''}" onclick="setBundleTier('${b.id}', 'essential')">Essential (${b.essentialIds.length} steps)</button>
+        </div>
+
         <div class="stock-status-row">
           <span>${stockText}</span>
           <button class="stock-check-btn" onclick="checkBundleStock('${b.id}')">Check Stock</button>
         </div>
+
         <div class="bundle-thumbs">
           ${allItems.map(p => {
             const isSelected = selectedIds.includes(p.id);
             return `
               <div class="bundle-thumb-item ${isSelected ? '' : 'deselected'}" onclick="toggleBundleItem('${b.id}', '${p.id}')" title="Tap to include or remove ${p.name}">
                 <span class="bundle-check-badge">${isSelected ? '✓' : '–'}</span>
+                <div class="bundle-role-tag">${p.role || p.category}</div>
                 <img src="${p.image}" alt="${p.name}" loading="lazy" />
                 <div class="bundle-thumb-name">${p.brand}</div>
               </div>
@@ -603,10 +631,10 @@ function renderShopBundles() {
         </div>
         <div style="display:grid; grid-template-columns:1.35fr 1fr; gap:8px;">
           <button class="btn btn-sm btn-amazon" onclick="openAmazonBundle('${b.id}', '${b.name}')">
-            Order on ${store.domain}
+            Order ${selectedItems.length} on ${store.domain}
           </button>
           <button class="btn btn-sm btn-soft" onclick="addSelectedBundleToCart('${b.id}')">
-            + Add ${selectedItems.length} to Bag
+            + Add to Bag
           </button>
         </div>
       </div>

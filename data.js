@@ -60,7 +60,10 @@ const PRODUCTS = [
   {
     id: 'kerastase-bain-satin',
     vipEligible: true,
+    role: 'Cleanse',
+    fallbackId: 'ouai-detox-shampoo',
     asin: 'B08MBWGWBQ',
+    asins: { ES: 'B08MBWGWBQ', NL: 'B08MBWGWBQ', UK: 'B08MBWGWBQ', DE: 'B08MBWGWBQ', US: 'B08MBWGWBQ' },
     image: 'products/gisou-honey-wash.jpg',
     name: 'Honey Gloss Hydrating Hair Wash',
     brand: 'Gisou',
@@ -89,7 +92,10 @@ const PRODUCTS = [
   {
     id: 'ouai-detox-shampoo',
     vipEligible: true,
+    role: 'Cleanse',
+    fallbackId: 'kerastase-bain-satin',
     asin: 'B0BS775L32',
+    asins: { ES: 'B0BS775L32', NL: 'B0BS775L32', UK: 'B0BS775L32', DE: 'B0BS775L32', US: 'B0BS775L32' },
     image: 'products/olaplex-no4-shampoo.jpg',
     name: 'No. 4D Clean Volume Detox Shampoo',
     brand: 'Olaplex',
@@ -118,7 +124,10 @@ const PRODUCTS = [
   {
     id: 'olaplex-no3',
     vipEligible: false,
+    role: 'Treat',
+    fallbackId: 'k18-repair-mask',
     asin: 'B00SNM5US4',
+    asins: { ES: 'B00SNM5US4', NL: 'B00SNM5US4', UK: 'B00SNM5US4', DE: 'B00SNM5US4', US: 'B00SNM5US4' },
     image: 'products/olaplex-no3.jpg',
     name: 'No. 3 Hair Perfector Bond Repair',
     brand: 'Olaplex',
@@ -147,7 +156,10 @@ const PRODUCTS = [
   {
     id: 'gisou-honey-oil',
     vipEligible: true,
+    role: 'Protect & Shine',
+    fallbackId: 'moroccanoil-treatment',
     asin: 'B08MBWGWBQ',
+    asins: { ES: 'B08MBWGWBQ', NL: 'B08MBWGWBQ', UK: 'B08MBWGWBQ', DE: 'B08MBWGWBQ', US: 'B08MBWGWBQ' },
     image: 'products/gisou-honey-oil.jpg',
     name: 'Honey Infused Hair Oil',
     brand: 'Gisou',
@@ -176,7 +188,10 @@ const PRODUCTS = [
   {
     id: 'moroccanoil-treatment',
     vipEligible: true,
+    role: 'Protect & Shine',
+    fallbackId: 'gisou-honey-oil',
     asin: 'B003AY949G',
+    asins: { ES: 'B003AY949G', NL: 'B003AY949G', UK: 'B003AY949G', DE: 'B003AY949G', US: 'B003AY949G' },
     image: 'products/moroccanoil-treatment.jpg',
     name: 'Moroccanoil Treatment Original',
     brand: 'Moroccanoil',
@@ -205,7 +220,10 @@ const PRODUCTS = [
   {
     id: 'sheamoisture-curl-smoothie',
     vipEligible: true,
+    role: 'Treat',
+    fallbackId: 'olaplex-no3',
     asin: 'B0038TVH3Y',
+    asins: { ES: 'B0038TVH3Y', NL: 'B0038TVH3Y', UK: 'B0038TVH3Y', DE: 'B0038TVH3Y', US: 'B0038TVH3Y' },
     image: 'products/sheamoisture-curl-smoothie.jpg',
     name: 'Coconut & Hibiscus Curl Enhancing Smoothie',
     brand: 'SheaMoisture',
@@ -234,7 +252,10 @@ const PRODUCTS = [
   {
     id: 'colorwow-dream-coat',
     vipEligible: false,
+    role: 'Protect & Shine',
+    fallbackId: 'gisou-honey-oil',
     asin: 'B073CWSQ51',
+    asins: { ES: 'B073CWSQ51', NL: 'B073CWSQ51', UK: 'B073CWSQ51', DE: 'B073CWSQ51', US: 'B073CWSQ51' },
     image: 'products/colorwow-dream-coat.jpg',
     name: 'Dream Coat Supernatural Anti-Frizz Spray',
     brand: 'Color Wow',
@@ -263,7 +284,10 @@ const PRODUCTS = [
   {
     id: 'k18-repair-mask',
     vipEligible: false,
+    role: 'Treat',
+    fallbackId: 'olaplex-no3',
     asin: 'B0961ZS96M',
+    asins: { ES: 'B0961ZS96M', NL: 'B0961ZS96M', UK: 'B0961ZS96M', DE: 'B0961ZS96M', US: 'B0961ZS96M' },
     image: 'products/k18-repair-mask.jpg',
     name: 'Leave-In Molecular Repair Hair Mask',
     brand: 'K18',
@@ -292,7 +316,10 @@ const PRODUCTS = [
   {
     id: 'tangle-teezer',
     vipEligible: true,
+    role: 'Prevent Tool',
+    fallbackId: 'slip-silk-scrunchies',
     asin: 'B07D395945',
+    asins: { ES: 'B07D395945', NL: 'B07D395945', UK: 'B07D395945', DE: 'B07D395945', US: 'B07D395945' },
     image: 'products/tangle-teezer.jpg',
     name: 'The Ultimate Detangler Wet Brush',
     brand: 'Tangle Teezer',
@@ -321,7 +348,10 @@ const PRODUCTS = [
   {
     id: 'slip-silk-scrunchies',
     vipEligible: false,
+    role: 'Prevent Tool',
+    fallbackId: 'tangle-teezer',
     asin: 'B07DBV9ZHF',
+    asins: { ES: 'B07DBV9ZHF', NL: 'B07DBV9ZHF', UK: 'B07DBV9ZHF', DE: 'B07DBV9ZHF', US: 'B07DBV9ZHF' },
     image: 'products/slip-silk-scrunchies.jpg',
     name: 'Pure Mulberry Silk Scrunchies (3-Pack)',
     brand: 'Slip',
@@ -349,38 +379,46 @@ const PRODUCTS = [
   }
 ];
 
-// Complete Haircare Bundles (Shampoo + Conditioner/Treatment + Oil + Brush -> 1-Click Amazon Cart!)
+// Effective 4-Step Salon Bundles (Cleanse + Treat + Protect & Shine + Prevent Tool — zero clashing ingredients!)
 const HAIR_BUNDLES = [
   {
     id: 'bundle-glass-hair',
     routineId: 'glass-hair-routine',
-    name: 'Complete Glass Hair & Shine Bundle',
-    tagline: 'Shampoo + Anti-Frizz Spray + Honey Oil + Detangler Brush',
+    name: 'Complete Glass Hair & Anti-Frizz Bundle',
+    tagline: 'Cleanse + Humidity Shield + Gloss Oil + Zero-Ouch Brush',
+    whyItWorks: 'Gentle honey wash preps clean strands so Color Wow’s waterproof shield locks out frizz, while 2 drops of honey oil add mirror gloss without heaviness.',
     bestFor: 'Wavy, Straight & Frizzy Hair',
+    essentialIds: ['kerastase-bain-satin', 'colorwow-dream-coat', 'tangle-teezer'],
     productIds: ['kerastase-bain-satin', 'colorwow-dream-coat', 'gisou-honey-oil', 'tangle-teezer']
   },
   {
     id: 'bundle-bouncy-curls',
     routineId: 'bouncy-curl-routine',
-    name: 'Complete Bouncy Curls Care Bundle',
-    tagline: 'Hydrating Wash + Curl Smoothie + Wet Brush + Silk Scrunchies',
+    name: 'Complete Bouncy Curls Hydration Bundle',
+    tagline: 'Hydrating Wash + Curl Smoothie + Shower Detangler + Silk Sleep Ties',
+    whyItWorks: 'Sulfate-free hydration paired with SheaMoisture’s curl butter defines soft curls; Tangle Teezer detangles wet in the shower and silk scrunchies protect curls overnight.',
     bestFor: 'Curly, Coily & Dry Hair',
+    essentialIds: ['kerastase-bain-satin', 'sheamoisture-curl-smoothie', 'tangle-teezer'],
     productIds: ['kerastase-bain-satin', 'sheamoisture-curl-smoothie', 'tangle-teezer', 'slip-silk-scrunchies']
   },
   {
     id: 'bundle-fresh-volume',
     routineId: 'fresh-scalp-routine',
-    name: 'Fresh Scalp & Volume Reset Bundle',
-    tagline: 'Detox Shampoo + Lightweight Honey Oil + Silk Scrunchies',
+    name: 'Fresh Scalp & Weightless Volume Bundle',
+    tagline: 'Detox Cleanser + Lightweight Tip Oil + Crease-Free Silk Ties',
+    whyItWorks: 'Removes oil and buildup at the roots without drying ends; uses just 1–2 drops of lightweight oil on tips only so hair stays airy and bouncy for days.',
     bestFor: 'Oily Roots & Fine Hair',
+    essentialIds: ['ouai-detox-shampoo', 'slip-silk-scrunchies'],
     productIds: ['ouai-detox-shampoo', 'gisou-honey-oil', 'slip-silk-scrunchies']
   },
   {
     id: 'bundle-deep-repair',
     routineId: 'deep-repair-routine',
     name: 'Salon Bond Repair & Gloss Bundle',
-    tagline: 'Olaplex No.3 + K18 Repair Mask + Moroccanoil + Wet Brush',
+    tagline: 'Pre-Wash Bond Builder + 4-Min Peptide Mask + Argan Seal + Wet Brush',
+    whyItWorks: 'Olaplex No. 3 rebuilds bonds before washing, K18 repairs inner keratin in 4 minutes (no conditioner needed), and Moroccanoil seals split ends with shine.',
     bestFor: 'Damaged, Colored & Split Ends',
+    essentialIds: ['olaplex-no3', 'moroccanoil-treatment', 'tangle-teezer'],
     productIds: ['olaplex-no3', 'k18-repair-mask', 'moroccanoil-treatment', 'tangle-teezer']
   }
 ];

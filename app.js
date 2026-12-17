@@ -995,8 +995,319 @@ function renderRoutines() {
   }).join('');
 }
 
-// ==================== PRODUCT SCANNER (DETECTIVE LEIA) ====================
+// ==================== REAL CAMERA + LIVE GEMINI 2.5 FLASH VISION SCANNER (IN LEIA'S 9-YEAR-OLD VOICE!) ====================
+let logoTapCount = 0;
+let logoTapTimer = null;
+
+function handleLogoTap() {
+  logoTapCount += 1;
+  clearTimeout(logoTapTimer);
+  if (logoTapCount >= 3) {
+    logoTapCount = 0;
+    openCeoModal();
+    return;
+  }
+  switchTab('home');
+  logoTapTimer = setTimeout(() => { logoTapCount = 0; }, 900);
+}
+
+function openCeoModal() {
+  const savedKey = localStorage.getItem('leia_gemini_api_key') || '';
+  const input = document.getElementById('geminiKeyInput');
+  if (input) input.value = savedKey;
+  document.getElementById('ceoModal').classList.remove('hidden');
+}
+
+function closeCeoModal() {
+  document.getElementById('ceoModal').classList.add('hidden');
+}
+
+function saveGeminiKey() {
+  const val = (document.getElementById('geminiKeyInput').value || '').trim();
+  if (!val) {
+    showToast('Paste your Gemini API key first!');
+    return;
+  }
+  localStorage.setItem('leia_gemini_api_key', val);
+  updateAiScannerBanner();
+  closeCeoModal();
+  showToast('Live Gemini Vision AI is now ON for this device!');
+}
+
+function clearGeminiKey() {
+  localStorage.removeItem('leia_gemini_api_key');
+  const input = document.getElementById('geminiKeyInput');
+  if (input) input.value = '';
+  updateAiScannerBanner();
+  showToast('Gemini API key removed from this device.');
+}
+
+function startVoiceIdea() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    showToast('Voice typing is built into your iPad keyboard — tap the mic on your keyboard!');
+    return;
+  }
+  const btn = document.getElementById('voiceIdeaBtn');
+  const rec = new SpeechRec();
+  rec.lang = 'en-US';
+  rec.interimResults = false;
+  btn.textContent = 'Listening...';
+  rec.onresult = (e) => {
+    const transcript = e.results[0][0].transcript;
+    const box = document.getElementById('leiaIdeaInput');
+    box.value = (box.value ? box.value + ' ' : '') + transcript;
+    btn.textContent = 'Speak Idea';
+  };
+  rec.onerror = () => {
+    btn.textContent = 'Speak Idea';
+    showToast('Tip: You can also use the microphone button on your iPad keyboard!');
+  };
+  rec.onend = () => { btn.textContent = 'Speak Idea'; };
+  rec.start();
+}
+
+async function sendIdeaToDad() {
+  const text = (document.getElementById('leiaIdeaInput').value || '').trim();
+  if (!text) {
+    showToast('Type or speak an idea for Dad first!');
+    return;
+  }
+  const msg = `Leia's New Idea for LHC App:\n"${text}"`;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: "Leia's New Idea for LHC App", text: msg });
+    } else if (navigator.clipboard) {
+      await navigator.clipboard.writeText(msg);
+      showToast('Idea copied! Paste it in WhatsApp or Messages to Dad!');
+    }
+  } catch {}
+  document.getElementById('leiaIdeaInput').value = '';
+  addPoints(20, 'Sent CEO Idea to Dad!');
+  closeCeoModal();
+}
+
+function updateAiScannerBanner() {
+  const el = document.getElementById('aiScannerStatusBanner');
+  if (!el) return;
+  const hasKey = !!(localStorage.getItem('leia_gemini_api_key') || '').trim();
+  if (hasKey) {
+    el.classList.add('live');
+    el.innerHTML = `
+      <span>Live AI Bottle Scanner is ON (Gemini Vision)</span>
+      <button class="stock-check-btn" onclick="openCeoModal()">Settings</button>
+    `;
+  } else {
+    el.classList.remove('live');
+    el.innerHTML = `
+      <span>Demo Mode — Dad can add a Gemini key for real bottle scanning!</span>
+      <button class="stock-check-btn" onclick="openCeoModal()">Enable Live AI</button>
+    `;
+  }
+}
+
+function triggerRealBottlePhoto() {
+  document.getElementById('realBottlePhotoInput').click();
+}
+
+function resizeImageToBase64(fileOrCanvas, maxDim = 800) {
+  return new Promise((resolve, reject) => {
+    if (fileOrCanvas instanceof HTMLCanvasElement) {
+      resolve(fileOrCanvas.toDataURL('image/jpeg', 0.82).split(',')[1]);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        resolve({ base64: dataUrl.split(',')[1], previewUrl: dataUrl });
+      };
+      img.onerror = reject;
+      img.src = ev.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(fileOrCanvas);
+  });
+}
+
+async function handleRealBottlePhoto(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  try {
+    const { base64, previewUrl } = await resizeImageToBase64(file, 800);
+    await analyzeRealBottlePhoto(base64, previewUrl);
+  } catch {
+    showToast('Could not read that photo — please try again!');
+  }
+  event.target.value = '';
+}
+
+async function snapFromLiveCamera() {
+  const vid = document.getElementById('productCameraVideo');
+  if (!vid || vid.classList.contains('hidden')) return;
+  const canvas = document.createElement('canvas');
+  const scale = Math.min(1, 800 / Math.max(vid.videoWidth || 640, vid.videoHeight || 480));
+  canvas.width = Math.round((vid.videoWidth || 640) * scale);
+  canvas.height = Math.round((vid.videoHeight || 480) * scale);
+  canvas.getContext('2d').drawImage(vid, 0, 0, canvas.width, canvas.height);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+  stopStream('productCam');
+  vid.classList.add('hidden');
+  document.getElementById('snapLiveCamBtn').classList.add('hidden');
+  document.getElementById('productCamBtn').innerHTML = `${icon('scan')} Live Camera`;
+  await analyzeRealBottlePhoto(dataUrl.split(',')[1], dataUrl);
+}
+
+async function analyzeRealBottlePhoto(base64Jpeg, previewUrl) {
+  const vp = document.getElementById('productScannerViewport');
+  const status = document.getElementById('productScanStatus');
+  const imgEl = document.getElementById('productScanImg');
+  const previewEl = document.getElementById('capturedPhotoPreview');
+
+  previewEl.src = previewUrl;
+  previewEl.classList.remove('hidden');
+  vp.classList.add('scanning');
+  imgEl.src = 'leia-impatient.jpg';
+  status.textContent = 'Leia is looking closely at your bottle...';
+
+  const apiKey = (localStorage.getItem('leia_gemini_api_key') || '').trim();
+  const hairNotes = [
+    onboardingState.answers.hairType ? `Hair type: ${onboardingState.answers.hairType}` : '',
+    onboardingState.answers.hairLength ? `Length: ${onboardingState.answers.hairLength}` : '',
+    onboardingState.answers.goal ? `Goal: ${onboardingState.answers.goal}` : '',
+    state.selectedHairTags.length ? `Tags: ${state.selectedHairTags.join(', ')}` : '',
+    (document.getElementById('hairProfileInput').value || '').trim()
+  ].filter(Boolean).join('. ') || 'Normal/wavy hair';
+
+  if (!apiKey) {
+    setTimeout(() => {
+      vp.classList.remove('scanning');
+      imgEl.src = 'leia-detective.jpg';
+      status.textContent = 'Photo captured! Add Gemini key in Dad’s Setup for live AI.';
+      const demo = SCANNABLE_PRODUCTS[Math.floor(Math.random() * SCANNABLE_PRODUCTS.length)];
+      showProductVerdict(demo, 'Demo Scan (Tap "Enable Live AI" above to scan real bottles with Gemini Vision!)');
+    }, 1200);
+    return;
+  }
+
+  const prompt = `You are Leia, a friendly, enthusiastic 9-year-old girl who runs "Leia's Haircare App" for her 8-to-10-year-old friends!
+Look at this photo of a haircare product bottle and compare it to this friend's hair profile: "${hairNotes}".
+Respond ONLY with valid JSON (no markdown fences) in this exact format:
+{
+  "productName": "Exact brand and product name you see in the photo (or 'Haircare Bottle' if unclear)",
+  "isGood": true or false,
+  "leiaVerdictTitle": "Short fun headline like 'YAY! Super Good for Your Hair!' or 'Oops! Better Skip This One!'",
+  "leiaExplanation": "2-3 super simple, fun sentences written like a 9-year-old girl explaining to her friend WHY this bottle is good or not good for their hair.",
+  "whatOthersSay": "1 short simple sentence about what other people with the same hair type say in reviews.",
+  "kidFriendlyIngredients": ["Simple fact 1 (no hard science words!)", "Simple fact 2", "Simple fact 3"],
+  "amazonSearchQuery": "Brand and product name for Amazon search",
+  "betterAlternativeId": "Pick ONE best id from: kerastase-bain-satin, ouai-detox-shampoo, olaplex-no3, gisou-honey-oil, moroccanoil-treatment, sheamoisture-curl-smoothie, colorwow-dream-coat, k18-repair-mask, tangle-teezer, slip-silk-scrunchies"
+}`;
+
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{
+          parts: [
+            { text: prompt },
+            { inline_data: { mime_type: 'image/jpeg', data: base64Jpeg } }
+          ]
+        }],
+        generationConfig: { responseMimeType: 'application/json' }
+      })
+    });
+    const data = await res.json();
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const parsed = JSON.parse(rawText.replace(/```json|```/g, '').trim());
+
+    vp.classList.remove('scanning');
+    imgEl.src = 'leia-detective.jpg';
+    status.textContent = `Leia checked: ${parsed.productName}`;
+    renderLiveAiVerdict(parsed);
+    addPoints(15, 'Scanned a real bottle with Leia!');
+  } catch (err) {
+    vp.classList.remove('scanning');
+    imgEl.src = 'leia-impatient.jpg';
+    status.textContent = 'Oops! Could not reach Gemini AI — check API key in Setup.';
+    showToast('AI scan failed — double check the Gemini API key in Dad’s Setup!');
+  }
+}
+
+function renderLiveAiVerdict(ai) {
+  const store = getActiveStore();
+  const isGood = !!ai.isGood;
+  const altProduct = getProduct(ai.betterAlternativeId) || getProduct('gisou-honey-oil');
+  const amazonSearchUrl = `https://www.${store.domain}/s?k=${encodeURIComponent(ai.amazonSearchQuery || ai.productName)}&tag=${encodeURIComponent(store.tag)}`;
+
+  const resEl = document.getElementById('productScanResult');
+  resEl.classList.remove('hidden');
+  resEl.innerHTML = `
+    <div class="verdict-card ${isGood ? 'verdict-good' : 'verdict-bad'}">
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:10px;">
+        <img src="${isGood ? 'leia-celebrate.jpg' : 'leia-impatient.jpg'}" alt="Leia Verdict" class="mascot-mini" />
+        <div>
+          <div class="verdict-badge" style="margin-bottom:4px;">
+            ${icon(isGood ? 'shieldCheck' : 'alert', 'svg-xs')}
+            ${ai.leiaVerdictTitle || (isGood ? 'YAY! GOOD FOR YOUR HAIR!' : 'OOPS! NOT THE BEST MATCH')}
+          </div>
+          <h3>${ai.productName}</h3>
+        </div>
+      </div>
+
+      <p style="font-size:14px; line-height:1.5; font-weight:600; margin-bottom:8px;">
+        “${ai.leiaExplanation}”
+      </p>
+
+      ${ai.whatOthersSay ? `
+        <div class="leia-note-strip" style="background:rgba(255,255,255,0.75); margin-bottom:10px;">
+          <img src="leia-tips.jpg" alt="Leia" />
+          <span><strong>What other people say:</strong> ${ai.whatOthersSay}</span>
+        </div>
+      ` : ''}
+
+      <div class="ingredient-pills">
+        ${(ai.kidFriendlyIngredients || []).map(i => `<span class="ing-pill">${i}</span>`).join('')}
+      </div>
+
+      <div class="btn-row" style="margin-top:10px;">
+        <a href="${amazonSearchUrl}" target="_blank" rel="noopener" class="btn btn-sm btn-amazon" style="text-decoration:none;">
+          Find on ${store.domain}
+        </a>
+        <button class="btn btn-sm btn-soft" onclick="shareAppOrProduct(null)">Share Result (+30 pts)</button>
+      </div>
+
+      ${!isGood && altProduct ? `
+        <div style="margin-top:12px; background:#fff; border-radius:16px; padding:12px;">
+          <div class="small-label" style="color:#db2777;">Leia says try this awesome match instead:</div>
+          <div class="ba-left" style="justify-content:space-between;">
+            <div class="ba-left">
+              <div class="ba-emoji" style="background:${altProduct.color}; padding:4px;">${renderProductIllustration(altProduct)}</div>
+              <div>
+                <div class="product-brand-line">${altProduct.brand}</div>
+                <div class="ba-name">${altProduct.name}</div>
+                <div class="muted">${formatMoney(getPrice(altProduct))}</div>
+              </div>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="addToCart('${altProduct.id}')">+ Bag</button>
+          </div>
+        </div>
+      ` : ''}
+    </div>
+  `;
+  resEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ==================== PRODUCT SCANNER (DEMO & CAMERA) ====================
 function initProductScanner() {
+  updateAiScannerBanner();
   const container = document.getElementById('scannableProductButtons');
   container.innerHTML = SCANNABLE_PRODUCTS.map(sp => `
     <button class="scan-pick-btn" onclick="runProductScan('${sp.id}')">${sp.name}</button>
@@ -1020,10 +1331,12 @@ function toggleHairTag(tag, btn) {
 
 async function toggleProductCamera() {
   const vid = document.getElementById('productCameraVideo');
+  const snapBtn = document.getElementById('snapLiveCamBtn');
   if (state.streams.productCam) {
     stopStream('productCam');
     vid.classList.add('hidden');
-    document.getElementById('productCamBtn').innerHTML = `${icon('camera')} Use Camera`;
+    if (snapBtn) snapBtn.classList.add('hidden');
+    document.getElementById('productCamBtn').innerHTML = `${icon('scan')} Live Camera`;
     return;
   }
   try {
@@ -1031,9 +1344,11 @@ async function toggleProductCamera() {
     state.streams.productCam = stream;
     vid.srcObject = stream;
     vid.classList.remove('hidden');
+    document.getElementById('capturedPhotoPreview').classList.add('hidden');
+    if (snapBtn) snapBtn.classList.remove('hidden');
     document.getElementById('productCamBtn').textContent = 'Stop Camera';
   } catch {
-    showToast('Camera unavailable — tap any bottle below to scan!');
+    showToast('Use "Take Photo of Bottle" — it works great on iPad & iPhone!');
   }
 }
 
@@ -1058,7 +1373,7 @@ function runProductScan(scanId) {
   }, 1200);
 }
 
-function showProductVerdict(scanned) {
+function showProductVerdict(scanned, demoBannerNote = '') {
   const typed = (document.getElementById('hairProfileInput').value || '').toLowerCase();
   const profileTokens = new Set([...state.selectedHairTags]);
   ['dry', 'oily', 'greasy', 'curly', 'frizzy', 'tangled', 'knots', 'flakes', 'dandruff', 'itchy', 'normal', 'wavy', 'damaged', 'fine'].forEach(word => {

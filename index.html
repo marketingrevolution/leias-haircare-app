@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=6" />
 </head>
 <body>
   <div class="bg-blobs" aria-hidden="true">
@@ -26,7 +26,7 @@
   <div class="app-shell">
     <!-- Top Header -->
     <header class="app-header">
-      <div class="brand" onclick="switchTab('home')">
+      <div class="brand" onclick="handleLogoTap()">
         <img src="leia-avatar-logo.jpg" alt="Leia's Haircare Logo" class="brand-avatar" />
         <div>
           <div class="brand-name">Leia's Haircare</div>
@@ -219,35 +219,45 @@
           </div>
         </div>
 
-        <!-- Step 2: Scan a Product -->
+        <!-- Step 2: Scan a Real Bottle with Camera or Photo -->
         <div class="card">
-          <div class="step-pill">Step 2</div>
-          <h3>Scan a bottle or barcode</h3>
+          <div class="step-pill">Step 2 • Real Bottle Scanner</div>
+          <h3>Take a photo of any hair bottle!</h3>
+          <p class="muted" style="margin-bottom:8px;">Point your iPad or phone at any shampoo, oil, or brush in your bathroom or store — Leia will check if it’s awesome for your hair!</p>
 
           <div class="scanner-viewport" id="productScannerViewport">
             <video id="productCameraVideo" class="camera-video hidden" autoplay playsinline muted></video>
+            <img id="capturedPhotoPreview" class="camera-video hidden" alt="Scanned bottle photo" />
             <div class="scanner-overlay" id="productScannerOverlay">
               <div class="scan-frame">
                 <div class="scan-laser" id="productScanLaser"></div>
                 <img src="leia-detective.jpg" alt="Leia Scanning" class="scan-mascot-img" id="productScanImg" />
               </div>
-              <div class="scan-status" id="productScanStatus">Leia is ready to inspect a product!</div>
+              <div class="scan-status" id="productScanStatus">Leia is ready to inspect your bottle!</div>
             </div>
           </div>
 
+          <!-- Hidden real camera/photo input (works reliably on iPad & iPhone Safari!) -->
+          <input id="realBottlePhotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleRealBottlePhoto(event)" />
+
           <div class="btn-row">
-            <button class="btn btn-primary" onclick="runProductScan(null)">
-              <span class="svg-ico svg-sm" data-icon="scan"></span>
-              Scan Random Bottle
+            <button class="btn btn-primary btn-lg" onclick="triggerRealBottlePhoto()">
+              <span class="svg-ico svg-sm" data-icon="camera"></span>
+              Take Photo of Bottle
             </button>
             <button class="btn btn-soft" id="productCamBtn" onclick="toggleProductCamera()">
-              <span class="svg-ico svg-sm" data-icon="camera"></span>
-              Use Camera
+              <span class="svg-ico svg-sm" data-icon="scan"></span>
+              Live Camera
+            </button>
+            <button class="btn btn-soft hidden" id="snapLiveCamBtn" onclick="snapFromLiveCamera()">
+              Snap &amp; Check!
             </button>
           </div>
 
+          <div id="aiScannerStatusBanner" class="ai-status-strip"></div>
+
           <div class="demo-scan-picks">
-            <div class="muted small-label">Or tap a bottle below to test Leia's scanner:</div>
+            <div class="muted small-label">Or try Leia's quick demo bottles:</div>
             <div id="scannableProductButtons" class="scan-pick-grid"></div>
           </div>
         </div>
@@ -404,10 +414,49 @@
     </div>
   </div>
 
+  <!-- ==================== LEIA'S CEO IDEA BOX & DAD'S AI SETUP MODAL ==================== -->
+  <div id="ceoModal" class="modal-sheet hidden">
+    <div class="sheet-card">
+      <div class="sheet-header">
+        <div class="sheet-title">Leia's CEO Studio &amp; Setup</div>
+        <button class="icon-close" onclick="closeCeoModal()">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="leia-note-strip" style="margin-bottom:12px;">
+          <img src="leia-celebrate.jpg" alt="CEO Leia" />
+          <span><strong>Hi CEO Leia!</strong> Got a cool new idea or change for your app? Type or speak it below and send it straight to Dad!</span>
+        </div>
+
+        <div class="card" style="margin-bottom:14px;">
+          <div class="step-pill">Leia's Idea Box</div>
+          <h3>Send a new idea to Dad</h3>
+          <textarea id="leiaIdeaInput" class="text-input" rows="3" placeholder="Example: Dad, let's add a pink sparkle theme and a new brush tip!"></textarea>
+          <div class="btn-row">
+            <button class="btn btn-primary btn-sm" onclick="startVoiceIdea()" id="voiceIdeaBtn">Speak Idea</button>
+            <button class="btn btn-soft btn-sm" onclick="sendIdeaToDad()">Send Idea to Dad</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:0; background:#faf5ff;">
+          <div class="step-pill">Dad's Live AI Scanner Setup</div>
+          <h3>Connect Real Gemini Vision AI</h3>
+          <p class="muted" style="font-size:12px; margin-bottom:8px;">
+            Paste a Google AI Studio Gemini API key here (stored ONLY privately on this iPad/phone, never uploaded to GitHub!) so Leia can scan ANY real shampoo or hair product bottle live!
+          </p>
+          <input id="geminiKeyInput" type="password" class="text-input" placeholder="AIzaSy... (from aistudio.google.com)" />
+          <div class="btn-row">
+            <button class="btn btn-primary btn-sm" onclick="saveGeminiKey()">Save &amp; Enable Live AI</button>
+            <button class="btn btn-soft btn-sm" onclick="clearGeminiKey()">Remove Key</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden"></div>
 
-  <script src="data.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="data.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

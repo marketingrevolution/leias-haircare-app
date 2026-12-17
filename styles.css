@@ -2203,3 +2203,76 @@ h1, h2, h3 {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ==================== IPAD & TABLET RESPONSIVE LAYOUT ==================== */
+@media (min-width: 720px) {
+  body {
+    padding: 20px;
+  }
+  .app-shell {
+    max-width: 920px;
+    height: min(940px, calc(100vh - 40px));
+    border-radius: 36px;
+  }
+  .app-main {
+    padding: 22px 26px 28px;
+  }
+  .hero-card {
+    padding: 28px 28px;
+  }
+  .hero-card h1 {
+    font-size: 30px;
+  }
+  .quick-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+  .product-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  .bundles-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .routines-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .buy-again-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .scanner-viewport {
+    height: 270px;
+  }
+  .sheet-card, .onboarding-card {
+    max-width: 560px;
+  }
+  .bottom-nav {
+    padding: 10px 40px 12px;
+  }
+}
+
+.ai-status-strip {
+  margin-top: 10px;
+  background: #f5f3ff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 11px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--purple);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ai-status-strip.live {
+  background: #ecfdf5;
+  border-color: #86efac;
+  color: #065f46;
+}

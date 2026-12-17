@@ -14,6 +14,8 @@ const state = {
   amazonStore: detectUserAmazonStore(),
   bundleSelections: {},
   bundleStockStatus: {},
+  serverCaps: { liveAiEnabled: false, databaseEnabled: false, subAccountEnabled: false },
+  userProfile: JSON.parse(localStorage.getItem('leia_user_profile') || 'null'),
   cart: [],
   recommendedIds: [],
   recommendedSource: '',
@@ -36,7 +38,10 @@ const onboardingState = {
   tags: [],
   mlPerWash: 12,
   washesPerWeek: 3,
-  photos: { front: false, left: false, right: false, back: false }
+  photos: { front: false, left: false, right: false, back: false },
+  photoData: { front: null, left: null, right: null, back: null },
+  aiAnalysis: null,
+  activeAngleCapture: null
 };
 
 // ==================== HELPERS ====================
@@ -428,7 +433,7 @@ function submitProductReview(e, productId) {
   const input = document.getElementById('reviewTextInput');
   const text = (input.value || '').trim();
   if (!text) return;
-  const hairLabel = onboardingState.answers.hairType || 'Wavy';
+  const hairLabel = onboardingState.answers.hairType || (state.userProfile && state.userProfile.hair_type) || 'Wavy';
   if (!state.userReviews[productId]) state.userReviews[productId] = [];
   state.userReviews[productId].unshift({
     stars: selectedReviewStars,
@@ -437,6 +442,22 @@ function submitProductReview(e, productId) {
     date: 'Just now'
   });
   localStorage.setItem('leia_user_reviews', JSON.stringify(state.userReviews));
+
+  if (state.serverCaps.databaseEnabled) {
+    fetch('/api/reviews', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        productId,
+        profileEmail: state.userProfile ? state.userProfile.email : null,
+        reviewerName: state.userProfile ? state.userProfile.first_name : 'LHC Member',
+        hairType: hairLabel,
+        stars: selectedReviewStars,
+        reviewText: text
+      })
+    }).catch(() => {});
+  }
+
   addPoints(50, 'Left a product review', 'review');
   openProductDetail(productId);
 }
@@ -1087,14 +1108,39 @@ async function sendIdeaToDad() {
   closeCeoModal();
 }
 
+async function detectServerCapabilities() {
+  try {
+    const res = await fetch('/api/status');
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.ok) {
+        state.serverCaps = {
+          liveAiEnabled: Boolean(data.liveAiEnabled),
+          databaseEnabled: Boolean(data.databaseEnabled),
+          subAccountEnabled: Boolean(data.subAccountEnabled)
+        };
+      }
+    }
+  } catch {
+    // Running statically (e.g. GitHub Pages / localhost)
+  }
+  updateAiScannerBanner();
+}
+
 function updateAiScannerBanner() {
   const el = document.getElementById('aiScannerStatusBanner');
   if (!el) return;
-  const hasKey = !!(localStorage.getItem('leia_gemini_api_key') || '').trim();
-  if (hasKey) {
+  const hasLocalKey = !!(localStorage.getItem('leia_gemini_api_key') || '').trim();
+  if (state.serverCaps.liveAiEnabled) {
     el.classList.add('live');
     el.innerHTML = `
       <span>Live AI Bottle Scanner is ON (Gemini Vision)</span>
+      <span style="font-size:10.5px; opacity:0.85;">Ready for any bottle!</span>
+    `;
+  } else if (hasLocalKey) {
+    el.classList.add('live');
+    el.innerHTML = `
+      <span>Live AI Bottle Scanner is ON (Device Key)</span>
       <button class="stock-check-btn" onclick="openCeoModal()">Settings</button>
     `;
   } else {
@@ -1178,12 +1224,41 @@ async function analyzeRealBottlePhoto(base64Jpeg, previewUrl) {
 
   const apiKey = (localStorage.getItem('leia_gemini_api_key') || '').trim();
   const hairNotes = [
-    onboardingState.answers.hairType ? `Hair type: ${onboardingState.answers.hairType}` : '',
+    onboardingState.answers.hairType ? `Hair type: ${onboardingState.answers.hairType}` : (state.userProfile && state.userProfile.hair_type ? `Hair type: ${state.userProfile.hair_type}` : ''),
     onboardingState.answers.hairLength ? `Length: ${onboardingState.answers.hairLength}` : '',
     onboardingState.answers.goal ? `Goal: ${onboardingState.answers.goal}` : '',
     state.selectedHairTags.length ? `Tags: ${state.selectedHairTags.join(', ')}` : '',
     (document.getElementById('hairProfileInput').value || '').trim()
   ].filter(Boolean).join('. ') || 'Normal/wavy hair';
+
+  if (state.serverCaps.liveAiEnabled) {
+    try {
+      const res = await fetch('/api/scan-product', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          imageBase64: base64Jpeg,
+          hairProfile: hairNotes,
+          country: getActiveStore().code,
+          profileEmail: state.userProfile ? state.userProfile.email : null
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.result) throw new Error(data.error || 'Scan failed');
+      vp.classList.remove('scanning');
+      imgEl.src = 'leia-detective.jpg';
+      status.textContent = `Leia checked: ${data.result.productName}`;
+      renderLiveAiVerdict(data.result);
+      addPoints(15, 'Scanned a real bottle with Leia!');
+      return;
+    } catch (err) {
+      vp.classList.remove('scanning');
+      imgEl.src = 'leia-impatient.jpg';
+      status.textContent = 'Oops! Leia had trouble reading that photo — try again in bright light!';
+      showToast('Could not analyze photo — please try another clear shot!');
+      return;
+    }
+  }
 
   if (!apiKey) {
     setTimeout(() => {
@@ -1488,6 +1563,8 @@ function openOnboarding() {
   onboardingState.answers = {};
   onboardingState.tags = [];
   onboardingState.photos = { front: false, left: false, right: false, back: false };
+  onboardingState.photoData = { front: null, left: null, right: null, back: null };
+  onboardingState.aiAnalysis = null;
   document.getElementById('onboardingOverlay').classList.remove('hidden');
   renderOnboarding();
 }
@@ -1537,6 +1614,8 @@ function renderOnboarding() {
           Capture Front, Left &amp; Right so Leia can inspect your hair. The Back view is <strong>optional</strong> (ask someone to help or skip it!).
         </p>
       </div>
+
+      <input id="hairAngleFileInput" type="file" accept="image/*" capture="user" class="hidden" onchange="handleHairAngleFile(event)" />
 
       <div class="angle-grid">
         <button class="angle-card ${onboardingState.photos.front ? 'captured' : ''}" onclick="captureAngle('front')">
@@ -1591,8 +1670,13 @@ function renderOnboarding() {
     runThinkingSequence();
   } else if (onboardingState.step === 'results') {
     bar.style.width = '100%';
-    const picks = computeOnboardingRecommendations();
-    const recRoutine = computeRecommendedRoutine();
+    const ai = onboardingState.aiAnalysis;
+    const picks = (ai && Array.isArray(ai.recommendedProductIds) && ai.recommendedProductIds.length)
+      ? ai.recommendedProductIds.map(getProduct).filter(Boolean).slice(0, 3)
+      : computeOnboardingRecommendations();
+    const recRoutine = (ai && ai.recommendedRoutineId && getRoutine(ai.recommendedRoutineId))
+      ? getRoutine(ai.recommendedRoutineId)
+      : computeRecommendedRoutine();
     state.recommendedRoutineId = recRoutine.id;
     localStorage.setItem('leia_recommended_routine', recRoutine.id);
     state.recommendedIds = picks.map(p => p.id);
@@ -1600,11 +1684,13 @@ function renderOnboarding() {
     renderShop('All');
     renderRoutines();
 
-    const hType = onboardingState.answers.hairType || 'Wavy';
+    const hType = onboardingState.answers.hairType || (ai && ai.detectedTexture) || 'Wavy';
     const hLen = onboardingState.answers.hairLength || 'Medium';
     const hCol = onboardingState.answers.hairColor || 'Blonde';
     const goal = onboardingState.answers.goal || 'Healthy Shine';
     const daysShampoo = Math.max(14, Math.round(250 / (onboardingState.mlPerWash * (onboardingState.washesPerWeek / 7))));
+    const savedName = state.userProfile ? state.userProfile.first_name : '';
+    const savedEmail = state.userProfile ? state.userProfile.email : '';
 
     body.innerHTML = `
       <div style="text-align:center;">
@@ -1619,9 +1705,26 @@ function renderOnboarding() {
           <span class="profile-pill">${hCol}</span>
           <span class="profile-pill">${goal}</span>
         </div>
+        ${ai && ai.leiaSummary ? `
+          <div class="leia-note-strip" style="text-align:left; margin-bottom:10px;">
+            <img src="leia-avatar-logo.jpg" alt="Leia" />
+            <span><strong>Leia's Hair Scan:</strong> ${ai.leiaSummary}</span>
+          </div>
+        ` : ''}
         <p class="muted" style="margin-bottom:12px;">
           Matched from verified positive reviews by people with <strong>${hType.toLowerCase()}, ${hLen.toLowerCase()}</strong> hair. A 250ml bottle lasts <strong>~${daysShampoo} days</strong>!
         </p>
+      </div>
+
+      <!-- Save Real Hair Profile to Database + Marketing Dashboard AI -->
+      <div class="card" id="saveProfileCard" style="border:1.5px solid #c084fc; background:#faf5ff; margin-bottom:12px; padding:13px;">
+        <div class="product-brand-line">Save Your Hair Profile • Earn +50 Points</div>
+        <p class="muted" style="font-size:12px; margin:3px 0 8px;">Save your hair type, favorite routine &amp; smart restock reminders to your personal account!</p>
+        <form onsubmit="saveUserHairProfile(event)" style="display:flex; flex-direction:column; gap:7px;">
+          <input id="profileFirstName" type="text" class="text-input" placeholder="Your first name..." value="${savedName}" required />
+          <input id="profileEmail" type="email" class="text-input" placeholder="Your email address..." value="${savedEmail}" required />
+          <button id="saveProfileBtn" type="submit" class="btn btn-sm btn-primary full-width">Save My Hair Profile (+50 pts)</button>
+        </form>
       </div>
 
       <!-- Recommended by Leia Routine Highlight -->
@@ -1681,9 +1784,87 @@ function answerOnboarding(optionIdx) {
 }
 
 function captureAngle(angle) {
-  onboardingState.photos[angle] = true;
-  showToast(`${angle.charAt(0).toUpperCase() + angle.slice(1)} photo captured!`);
-  renderOnboarding();
+  onboardingState.activeAngleCapture = angle;
+  const input = document.getElementById('hairAngleFileInput');
+  if (input) {
+    input.click();
+  } else {
+    onboardingState.photos[angle] = true;
+    showToast(`${angle.charAt(0).toUpperCase() + angle.slice(1)} photo captured!`);
+    renderOnboarding();
+  }
+}
+
+async function handleHairAngleFile(event) {
+  const angle = onboardingState.activeAngleCapture || 'front';
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  try {
+    const { base64 } = await resizeImageToBase64(file, 700);
+    onboardingState.photos[angle] = true;
+    onboardingState.photoData[angle] = base64;
+    showToast(`${angle.charAt(0).toUpperCase() + angle.slice(1)} photo captured!`);
+    renderOnboarding();
+  } catch {
+    showToast('Could not read photo — please try again!');
+  }
+  event.target.value = '';
+}
+
+async function saveUserHairProfile(e) {
+  e.preventDefault();
+  const firstName = (document.getElementById('profileFirstName').value || '').trim();
+  const email = (document.getElementById('profileEmail').value || '').trim().toLowerCase();
+  const btn = document.getElementById('saveProfileBtn');
+  if (!firstName || !email) return;
+
+  btn.disabled = true;
+  btn.textContent = 'Saving your profile...';
+
+  const payload = {
+    firstName,
+    email,
+    hairType: onboardingState.answers.hairType || 'Wavy',
+    hairLength: onboardingState.answers.hairLength || 'Medium',
+    hairColor: onboardingState.answers.hairColor || 'Blonde',
+    washesPerWeek: onboardingState.washesPerWeek,
+    mlPerWash: onboardingState.mlPerWash,
+    goal: onboardingState.answers.goal || 'Healthy Shine',
+    important: onboardingState.answers.important || 'Gentle ingredients',
+    honestCheck: onboardingState.answers.honestCheck || 'Sometimes',
+    aiHairSummary: onboardingState.aiAnalysis ? onboardingState.aiAnalysis.leiaSummary : null,
+    favoriteRoutineId: state.favoriteRoutineId,
+    recommendedRoutineId: state.recommendedRoutineId,
+    country: getActiveStore().code,
+    vipPlan: state.isVip ? state.vipPlan : 'free',
+    points: state.points + 50,
+    badges: state.badges
+  };
+
+  try {
+    if (state.serverCaps.databaseEnabled) {
+      const res = await fetch('/api/profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not save profile');
+      state.userProfile = data.profile;
+    } else {
+      state.userProfile = { first_name: firstName, email, hair_type: payload.hairType };
+    }
+    localStorage.setItem('leia_user_profile', JSON.stringify(state.userProfile));
+    addPoints(50, 'Saved your Hair Profile!');
+    const card = document.getElementById('saveProfileCard');
+    if (card) {
+      card.innerHTML = `<div style="text-align:center; font-weight:800; color:#065f46; font-size:13px;">✓ Profile saved for ${firstName} (${email})! +50 Points unlocked!</div>`;
+    }
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = 'Save My Hair Profile (+50 pts)';
+    showToast(err.message || 'Could not save profile right now.');
+  }
 }
 
 function captureAllRequiredDemo() {
@@ -1712,6 +1893,23 @@ function runThinkingSequence() {
     '"Done in 3... 2... 1...!"'
   ];
 
+  const realPhotos = ['front', 'left', 'right', 'back']
+    .map(k => onboardingState.photoData[k])
+    .filter(Boolean);
+
+  const aiPromise = state.serverCaps.liveAiEnabled
+    ? fetch('/api/analyze-hair', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ photos: realPhotos, answers: onboardingState.answers })
+      })
+        .then(r => (r.ok ? r.json() : null))
+        .then(d => {
+          if (d && d.analysis) onboardingState.aiAnalysis = d.analysis;
+        })
+        .catch(() => {})
+    : Promise.resolve();
+
   stepIds.forEach((id, i) => {
     setTimeout(() => {
       if (i > 0) {
@@ -1722,15 +1920,18 @@ function runThinkingSequence() {
       if (cur) cur.classList.add('active');
       const qEl = document.getElementById('leiaWaitQuote');
       if (qEl) qEl.textContent = quotes[i];
-    }, i * 1000);
+    }, i * 900);
   });
 
-  setTimeout(() => {
+  Promise.all([
+    aiPromise,
+    new Promise(resolve => setTimeout(resolve, 3800))
+  ]).then(() => {
     const last = document.getElementById('ts-4');
     if (last) { last.classList.remove('active'); last.classList.add('done'); }
     onboardingState.step = 'results';
     renderOnboarding();
-  }, 4200);
+  });
 }
 
 function computeRecommendedRoutine() {
@@ -1763,6 +1964,7 @@ function completeOnboardingToApp(targetTab) {
 // ==================== BOOT ====================
 window.addEventListener('DOMContentLoaded', () => {
   hydrateStaticIcons();
+  detectServerCapabilities();
   updateStoreRouterUI();
   updateVipUI();
   renderGamification();

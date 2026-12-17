@@ -28,9 +28,9 @@
     <header class="app-header">
       <div class="brand" onclick="handleLogoTap()">
         <img src="leia-avatar-logo.jpg" alt="Leia's Haircare Logo" class="brand-avatar" />
-        <div>
+        <div class="brand-text">
           <div class="brand-name">Leia's Haircare</div>
-          <div class="brand-sub">The best products &amp; hair routines for your hair</div>
+          <div class="brand-sub">Best products &amp; hair routines</div>
         </div>
       </div>
 
@@ -64,7 +64,7 @@
           <div class="hero-actions">
             <button class="btn btn-primary btn-lg" onclick="openOnboarding()">
               <span class="svg-ico svg-sm" data-icon="camera"></span>
-              Hair Survey &amp; Scan
+              Hair Scan
             </button>
             <button class="btn btn-glass" onclick="switchTab('scanner')">
               <span class="svg-ico svg-sm" data-icon="scan"></span>
@@ -79,24 +79,53 @@
         </div>
         <div class="quick-grid">
           <button class="quick-card qc-pink" onclick="openOnboarding()">
+            <svg class="qc-bg-art" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+              <path d="M22 40V26a8 8 0 0 1 8-8h14M98 40V26a8 8 0 0 0-8-8H76M22 80v14a8 8 0 0 0 8 8h14M98 80v14a8 8 0 0 1-8 8H76" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+              <path d="M36 66c10-18 22-18 32 0s22 18 30 0" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+              <path d="M60 32l3 9 9 3-9 3-3 9-3-9-9-3 9-3 3-9z" fill="currentColor"/>
+            </svg>
             <span class="qc-icon-circle" data-icon="camera"></span>
-            <span class="qc-title">Hair Scan</span>
-            <span class="qc-sub">Survey + 4-angle scan</span>
-          </button>
-          <button class="quick-card qc-purple" onclick="switchTab('shop')">
-            <span class="qc-icon-circle" data-icon="shop"></span>
-            <span class="qc-title">Top Products</span>
-            <span class="qc-sub">Review-backed picks</span>
-          </button>
-          <button class="quick-card qc-mint" onclick="switchTab('scanner')">
-            <span class="qc-icon-circle" data-icon="scan"></span>
-            <span class="qc-title">Product Check</span>
-            <span class="qc-sub">Good or bad for you?</span>
+            <div class="qc-body">
+              <span class="qc-title">Hair Scan</span>
+              <span class="qc-sub">Quiz + 4-angle scan</span>
+            </div>
           </button>
           <button class="quick-card qc-gold" onclick="switchTab('tips')">
+            <svg class="qc-bg-art" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+              <rect x="28" y="22" width="64" height="18" rx="9" stroke="currentColor" stroke-width="4.5"/>
+              <path d="M38 40v48M50 40v48M62 40v48M74 40v48M84 40v42" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+              <path d="M92 66l3.5 9.5 9.5 3.5-9.5 3.5-3.5 9.5-3.5-9.5-9.5-3.5 9.5-3.5 3.5-9.5z" fill="currentColor"/>
+            </svg>
             <span class="qc-icon-circle" data-icon="routines"></span>
-            <span class="qc-title">Routines &amp; Tips</span>
-            <span class="qc-sub">Pick your favorite</span>
+            <div class="qc-body">
+              <span class="qc-title">Routines &amp; Tips</span>
+              <span class="qc-sub">Personal hair rituals</span>
+            </div>
+          </button>
+          <button class="quick-card qc-mint" onclick="switchTab('scanner')">
+            <svg class="qc-bg-art" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+              <rect x="34" y="38" width="38" height="62" rx="12" stroke="currentColor" stroke-width="4.5"/>
+              <path d="M46 38V26h14v12M42 26h22" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+              <circle cx="78" cy="72" r="18" stroke="currentColor" stroke-width="4.5"/>
+              <path d="M91 85l13 13M71 72l5 5 10-11" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="qc-icon-circle" data-icon="scan"></span>
+            <div class="qc-body">
+              <span class="qc-title">Product Check</span>
+              <span class="qc-sub">Good or bad for you?</span>
+            </div>
+          </button>
+          <button class="quick-card qc-purple" onclick="switchTab('shop')">
+            <svg class="qc-bg-art" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+              <path d="M36 46h48l6 54H30l6-54z" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round"/>
+              <path d="M46 46V36a14 14 0 0 1 28 0v10" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+              <path d="M60 60l3.5 9 9.5 3.5-9.5 3.5-3.5 9-3.5-9-9.5-3.5 9.5-3.5 3.5-9z" fill="currentColor"/>
+            </svg>
+            <span class="qc-icon-circle" data-icon="shop"></span>
+            <div class="qc-body">
+              <span class="qc-title">Top Products</span>
+              <span class="qc-sub">Review-backed picks</span>
+            </div>
           </button>
         </div>
 

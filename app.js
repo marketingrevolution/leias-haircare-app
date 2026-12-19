@@ -17,6 +17,8 @@ const state = {
   serverCaps: { liveAiEnabled: false, databaseEnabled: false, subAccountEnabled: false },
   userProfile: JSON.parse(localStorage.getItem('leia_user_profile') || 'null'),
   scanHistory: JSON.parse(localStorage.getItem('leia_scan_history') || '[]'),
+  ceoIdeas: JSON.parse(localStorage.getItem('leia_ceo_ideas') || '[]'),
+  glowStreak: parseInt(localStorage.getItem('leia_glow_streak') || '1', 10),
   cart: [],
   recommendedIds: [],
   recommendedSource: '',
@@ -367,10 +369,26 @@ function renderGamification() {
       `).join('')}
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button class="btn btn-sm btn-primary" onclick="shareAppOrProduct(null)">Share &amp; Earn +30 pts</button>
-      <button class="btn btn-sm btn-soft" onclick="openProfileSignInModal()">${state.userProfile ? `Hi, ${state.userProfile.first_name}` : 'Sign In / Load Profile'}</button>
+      <button class="btn btn-sm btn-primary" onclick="shareHairTwinCard()">Find Your Hair Twin (+30 pts)</button>
+      <button class="btn btn-sm btn-soft" onclick="openProfileSignInModal()">${state.userProfile ? `Hi, ${escapeHtml(state.userProfile.first_name)}` : 'Sign In / Load Profile'}</button>
     </div>
   `;
+}
+
+async function shareHairTwinCard() {
+  const hType = (state.userProfile && state.userProfile.hair_type) || onboardingState.answers.hairType || 'Wavy';
+  const fav = getRoutine(state.favoriteRoutineId);
+  const routineName = fav ? fav.name : 'Glass Hair Routine';
+  const shareText = `I'm a ${hType} Hair Glow Seeker on Leia's Haircare App (my favorite routine: ${routineName})! Are we Hair Twins? Take the 2-min hair scan:`;
+  const shareUrl = 'https://my.leiashaircare.app/';
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: "Find Your Hair Twin — LHC App", text: shareText, url: shareUrl });
+    } else if (navigator.clipboard) {
+      await navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
+    }
+  } catch {}
+  addPoints(30, 'Shared Hair Twin card!', 'share');
 }
 
 async function shareAppOrProduct(productId) {
@@ -1050,6 +1068,7 @@ function renderBuyAgain() {
         </div>
         <div class="ba-actions">
           <button class="btn btn-sm btn-primary" onclick="addToCart('${p.id}')">Buy Again</button>
+          <button class="reminder-toggle on" onclick="confirmBottleReceived('${p.id}')">Got Bottle (+100)</button>
           <button class="reminder-toggle ${item.reminderOn ? 'on' : ''}" onclick="toggleReminder('${p.id}')">
             ${icon('bell', 'svg-xs')} ${item.reminderOn ? 'ON' : 'Muted'}
           </button>
@@ -1060,6 +1079,34 @@ function renderBuyAgain() {
 
   document.getElementById('homeBuyAgainList').innerHTML = html;
   document.getElementById('shopBuyAgainList').innerHTML = html;
+}
+
+function confirmBottleReceived(productId) {
+  const p = getProduct(productId);
+  const item = state.buyAgainItems.find(b => b.id === productId);
+  if (!p || !item) return;
+  const washes = onboardingState.washesPerWeek || 3;
+  const mlWash = onboardingState.mlPerWash || 12;
+  const freshDays = p.ml > 5 ? Math.max(14, Math.round(p.ml / (mlWash * (washes / 7)))) : p.restockDays;
+  item.daysLeft = freshDays;
+  item.reminderOn = true;
+  renderBuyAgain();
+
+  if (state.serverCaps.subAccountEnabled && state.userProfile && state.userProfile.email) {
+    fetch('/api/restock-reminder', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: state.userProfile.email,
+        firstName: state.userProfile.first_name,
+        productName: `${p.brand} ${p.name}`,
+        ml: p.ml,
+        daysUntilEmpty: freshDays,
+        country: getActiveStore().code
+      })
+    }).catch(() => {});
+  }
+  addPoints(100, `Bottle check-in! Restock timer reset to ${freshDays} days`);
 }
 
 function toggleReminder(productId) {
@@ -1087,6 +1134,13 @@ function toggleRoutineStep(routineId, stepIdx) {
   state.checkedSteps[key] = !state.checkedSteps[key];
   localStorage.setItem('leia_checked_steps', JSON.stringify(state.checkedSteps));
   if (state.checkedSteps[key]) {
+    const today = new Date().toISOString().slice(0, 10);
+    const lastDay = localStorage.getItem('leia_last_streak_day');
+    if (lastDay !== today) {
+      state.glowStreak = (lastDay ? state.glowStreak + 1 : 1);
+      localStorage.setItem('leia_glow_streak', String(state.glowStreak));
+      localStorage.setItem('leia_last_streak_day', today);
+    }
     addPoints(10, 'Routine step completed', 'routine');
   }
   renderRoutines();
@@ -1115,7 +1169,10 @@ function renderHomeFavoriteRoutine() {
     <div class="fav-home-card">
       <div class="fav-home-top">
         <div>
-          <div class="fav-badge">${icon('heartFilled', 'svg-xs')} My Favorite Routine</div>
+          <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
+            <div class="fav-badge">${icon('heartFilled', 'svg-xs')} My Favorite Routine</div>
+            <span class="streak-pill">${state.glowStreak}-day Glow Streak</span>
+          </div>
           <h3 style="margin-top:5px; font-size:17px;">${fav.name}</h3>
           <div class="muted" style="font-size:12px;">${fav.schedule} • ${completedCount}/${fav.steps.length} done today</div>
         </div>
@@ -1229,6 +1286,41 @@ function openCeoModal() {
   const input = document.getElementById('geminiKeyInput');
   if (input) input.value = savedKey;
   document.getElementById('ceoModal').classList.remove('hidden');
+  renderCeoIdeasLog();
+  loadLiveCeoStats();
+}
+
+async function loadLiveCeoStats() {
+  try {
+    const res = await fetch('/api/ceo-stats');
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && data.stats) {
+      const s = data.stats;
+      document.getElementById('ceoProfilesCount').textContent = String(s.profilesCount);
+      document.getElementById('ceoScansCount').textContent = String(s.scansCount);
+      document.getElementById('ceoReviewsCount').textContent = String(s.reviewsCount);
+      document.getElementById('ceoTopHair').textContent = String(s.topHairType);
+    }
+  } catch {}
+}
+
+function renderCeoIdeasLog() {
+  const el = document.getElementById('ceoIdeasLog');
+  if (!el) return;
+  if (!state.ceoIdeas || state.ceoIdeas.length === 0) {
+    el.innerHTML = '';
+    return;
+  }
+  el.innerHTML = `
+    <div class="small-label muted">Sent to Dad:</div>
+    ${state.ceoIdeas.slice(0, 4).map(it => `
+      <div class="user-review-item" style="margin-top:5px;">
+        <div style="font-weight:700; color:#9d174d;">“${escapeHtml(it.text)}”</div>
+        <div class="muted" style="font-size:10.5px;">${escapeHtml(it.date)} • Sent to Dad</div>
+      </div>
+    `).join('')}
+  `;
 }
 
 function closeCeoModal() {
@@ -1282,22 +1374,48 @@ function startVoiceIdea() {
 
 async function sendIdeaToDad() {
   const text = (document.getElementById('leiaIdeaInput').value || '').trim();
+  const btn = document.getElementById('sendIdeaBtn');
   if (!text) {
     showToast('Type or speak an idea for Dad first!');
     return;
   }
-  const msg = `Leia's New Idea for LHC App:\n"${text}"`;
+
+  const activeTabEl = document.querySelector('.tab-view.active');
+  const currentScreen = activeTabEl ? activeTabEl.id.replace('tab-', '') : 'home';
+
+  if (btn) { btn.disabled = true; btn.textContent = 'Sending to Dad...'; }
+  let sentDirect = false;
+
   try {
-    if (navigator.share) {
-      await navigator.share({ title: "Leia's New Idea for LHC App", text: msg });
-    } else if (navigator.clipboard) {
-      await navigator.clipboard.writeText(msg);
-      showToast('Idea copied! Paste it in WhatsApp or Messages to Dad!');
+    const res = await fetch('/api/ceo-idea', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idea: text, screen: currentScreen })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      sentDirect = Boolean(data.savedInSubAccount || data.emailSentToDad);
     }
   } catch {}
+
+  if (!sentDirect) {
+    const msg = `Leia's New Idea for LHC App:\n"${text}"`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Leia's New Idea for LHC App", text: msg });
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(msg);
+      }
+    } catch {}
+  }
+
+  state.ceoIdeas.unshift({ text, date: new Date().toLocaleDateString() });
+  state.ceoIdeas = state.ceoIdeas.slice(0, 10);
+  localStorage.setItem('leia_ceo_ideas', JSON.stringify(state.ceoIdeas));
   document.getElementById('leiaIdeaInput').value = '';
-  addPoints(20, 'Sent CEO Idea to Dad!');
-  closeCeoModal();
+  renderCeoIdeasLog();
+  if (btn) { btn.disabled = false; btn.textContent = 'Send Straight to Dad!'; }
+  addPoints(20, 'Idea sent straight to Dad!');
 }
 
 async function detectServerCapabilities() {

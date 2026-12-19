@@ -2388,3 +2388,42 @@ h1, h2, h3 {
 }
 .scan-hist-pill.good { background: #dcfce7; color: #166534; }
 .scan-hist-pill.bad { background: #fee2e2; color: #991b1b; }
+
+/* v11: Leia's CEO Stats Grid & Hair Glow Streak */
+.ceo-stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.ceo-stat-card {
+  background: linear-gradient(135deg, #fdf2f8, #f5f3ff);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 10px 12px;
+  text-align: center;
+}
+.ceo-stat-num {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--pink-dark);
+}
+.ceo-stat-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.streak-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #fef3c7;
+  color: #b45309;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  margin-left: 6px;
+}

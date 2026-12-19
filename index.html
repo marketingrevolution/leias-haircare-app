@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=10" />
+  <link rel="stylesheet" href="styles.css?v=11" />
 </head>
 <body>
   <div class="bg-blobs" aria-hidden="true">
@@ -469,17 +469,38 @@
       <div class="sheet-body">
         <div class="leia-note-strip" style="margin-bottom:12px;">
           <img src="leia-celebrate.jpg" alt="CEO Leia" />
-          <span><strong>Hi CEO Leia!</strong> Got a cool new idea or change for your app? Type or speak it below and send it straight to Dad!</span>
+          <span><strong>Hi CEO Leia!</strong> Here are your live business numbers — and you can send any new idea straight to Dad with 1 tap!</span>
+        </div>
+
+        <!-- Leia's Live CEO Business Dashboard -->
+        <div class="ceo-stats-grid" id="ceoStatsGrid">
+          <div class="ceo-stat-card">
+            <div class="ceo-stat-num" id="ceoProfilesCount">—</div>
+            <div class="ceo-stat-label">Hair Profiles</div>
+          </div>
+          <div class="ceo-stat-card">
+            <div class="ceo-stat-num" id="ceoScansCount">—</div>
+            <div class="ceo-stat-label">Bottles Scanned</div>
+          </div>
+          <div class="ceo-stat-card">
+            <div class="ceo-stat-num" id="ceoReviewsCount">—</div>
+            <div class="ceo-stat-label">Reviews</div>
+          </div>
+          <div class="ceo-stat-card">
+            <div class="ceo-stat-num" id="ceoTopHair" style="font-size:15px;">—</div>
+            <div class="ceo-stat-label">Top Hair Type</div>
+          </div>
         </div>
 
         <div class="card" style="margin-bottom:14px;">
           <div class="step-pill">Leia's Idea Box</div>
-          <h3>Send a new idea to Dad</h3>
+          <h3>Send a new idea straight to Dad</h3>
           <textarea id="leiaIdeaInput" class="text-input" rows="3" placeholder="Example: Dad, let's add a pink sparkle theme and a new brush tip!"></textarea>
           <div class="btn-row">
-            <button class="btn btn-primary btn-sm" onclick="startVoiceIdea()" id="voiceIdeaBtn">Speak Idea</button>
-            <button class="btn btn-soft btn-sm" onclick="sendIdeaToDad()">Send Idea to Dad</button>
+            <button class="btn btn-soft btn-sm" onclick="startVoiceIdea()" id="voiceIdeaBtn">Speak Idea</button>
+            <button class="btn btn-primary btn-sm" onclick="sendIdeaToDad()" id="sendIdeaBtn">Send Straight to Dad!</button>
           </div>
+          <div id="ceoIdeasLog" style="margin-top:10px;"></div>
         </div>
 
         <div class="card" style="margin-bottom:0; background:#faf5ff;">
@@ -522,7 +543,7 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden"></div>
 
-  <script src="data.js?v=10"></script>
-  <script src="app.js?v=10"></script>
+  <script src="data.js?v=11"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>

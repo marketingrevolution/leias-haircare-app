@@ -82,7 +82,101 @@ function addPoints(amount, reason, badgeKey) {
   }
   updateVipUI();
   renderGamification();
+  syncProfileChanges();
   if (reason) showToast(`+${amount} Reward Points (${reason})!`);
+}
+
+function syncProfileChanges() {
+  if (!state.serverCaps.databaseEnabled || !state.userProfile || !state.userProfile.email) return;
+  fetch('/api/profile', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: state.userProfile.email,
+      favoriteRoutineId: state.favoriteRoutineId,
+      recommendedRoutineId: state.recommendedRoutineId,
+      points: state.points,
+      badges: state.badges,
+      country: getActiveStore().code,
+      vipPlan: state.isVip ? state.vipPlan : 'free'
+    })
+  }).catch(() => {});
+}
+
+function openProfileSignInModal() {
+  const input = document.getElementById('signInEmailInput');
+  const msg = document.getElementById('signInStatusMsg');
+  if (input && state.userProfile && state.userProfile.email) input.value = state.userProfile.email;
+  if (msg) msg.textContent = '';
+  document.getElementById('profileSignInModal').classList.remove('hidden');
+}
+
+function closeProfileSignInModal() {
+  document.getElementById('profileSignInModal').classList.add('hidden');
+}
+
+async function loadExistingHairProfile(e) {
+  e.preventDefault();
+  const email = (document.getElementById('signInEmailInput').value || '').trim().toLowerCase();
+  const btn = document.getElementById('signInSubmitBtn');
+  const msg = document.getElementById('signInStatusMsg');
+  if (!email) return;
+
+  btn.disabled = true;
+  btn.textContent = 'Loading your profile...';
+  msg.textContent = '';
+
+  try {
+    const res = await fetch(`/api/profile?email=${encodeURIComponent(email)}`);
+    const data = await res.json();
+    if (!res.ok || !data.profile) {
+      msg.textContent = 'No saved profile found for that email yet — finish the Hair Survey to create one!';
+      btn.disabled = false;
+      btn.textContent = 'Load My Profile';
+      return;
+    }
+    const p = data.profile;
+    state.userProfile = p;
+    localStorage.setItem('leia_user_profile', JSON.stringify(p));
+    if (p.favorite_routine_id && getRoutine(p.favorite_routine_id)) {
+      state.favoriteRoutineId = p.favorite_routine_id;
+      localStorage.setItem('leia_favorite_routine', p.favorite_routine_id);
+    }
+    if (p.recommended_routine_id && getRoutine(p.recommended_routine_id)) {
+      state.recommendedRoutineId = p.recommended_routine_id;
+      localStorage.setItem('leia_recommended_routine', p.recommended_routine_id);
+    }
+    if (typeof p.points === 'number') {
+      state.points = p.points;
+      localStorage.setItem('leia_points', String(p.points));
+    }
+    if (Array.isArray(p.badges)) {
+      state.badges = p.badges;
+      localStorage.setItem('leia_badges', JSON.stringify(p.badges));
+    }
+    if (p.country && AMAZON_STORES[p.country]) {
+      state.amazonStore = p.country;
+      localStorage.setItem('leia_amazon_store', p.country);
+      updateStoreRouterUI();
+    }
+    if (p.hair_type) onboardingState.answers.hairType = p.hair_type;
+    if (p.hair_length) onboardingState.answers.hairLength = p.hair_length;
+    if (p.main_goal) onboardingState.answers.goal = p.main_goal;
+
+    updateVipUI();
+    renderGamification();
+    renderHomeFavoriteRoutine();
+    renderRoutines();
+    renderShop('All');
+    closeProfileSignInModal();
+    skipOnboarding();
+    showToast(`Welcome back, ${p.first_name}! Your hair profile & ${state.points} points are loaded!`);
+  } catch {
+    msg.textContent = 'Could not connect right now — please try again.';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Load My Profile';
+  }
 }
 
 function getProductAsin(product) {
@@ -220,7 +314,7 @@ function renderGamification() {
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button class="btn btn-sm btn-primary" onclick="shareAppOrProduct(null)">Share &amp; Earn +30 pts</button>
-      <button class="btn btn-sm btn-soft" onclick="switchTab('shop')">Review a Product (+50 pts)</button>
+      <button class="btn btn-sm btn-soft" onclick="openProfileSignInModal()">${state.userProfile ? `Hi, ${state.userProfile.first_name}` : 'Sign In / Load Profile'}</button>
     </div>
   `;
 }
@@ -551,18 +645,41 @@ function openProductDetail(productId) {
           <button type="submit" class="btn btn-sm btn-primary">Post</button>
         </div>
       </form>
-      ${reviews.map(r => `
-        <div class="user-review-item">
-          <div style="display:flex; justify-content:space-between; font-weight:800; margin-bottom:2px;">
-            <span style="color:#d97706;">${'★'.repeat(r.stars)} • ${r.hairType} Hair</span>
-            <span class="muted" style="font-size:10.5px;">${r.date}</span>
+      <div id="liveCommunityReviewsList">
+        ${reviews.map(r => `
+          <div class="user-review-item">
+            <div style="display:flex; justify-content:space-between; font-weight:800; margin-bottom:2px;">
+              <span style="color:#d97706;">${'★'.repeat(r.stars)} • ${r.hairType} Hair</span>
+              <span class="muted" style="font-size:10.5px;">${r.date}</span>
+            </div>
+            <div>${r.text}</div>
           </div>
-          <div>${r.text}</div>
-        </div>
-      `).join('')}
+        `).join('')}
+      </div>
     </div>
   `;
   document.getElementById('productDetailModal').classList.remove('hidden');
+
+  // Load live community reviews from Supabase when available!
+  if (state.serverCaps.databaseEnabled) {
+    fetch(`/api/reviews?productId=${encodeURIComponent(p.id)}`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (!data || !Array.isArray(data.reviews) || data.reviews.length === 0) return;
+        const box = document.getElementById('liveCommunityReviewsList');
+        if (!box) return;
+        box.innerHTML = data.reviews.map(r => `
+          <div class="user-review-item">
+            <div style="display:flex; justify-content:space-between; font-weight:800; margin-bottom:2px;">
+              <span style="color:#d97706;">${'★'.repeat(r.stars)} • ${r.reviewer_name || 'LHC Member'} (${r.hair_type || 'Wavy'} Hair)</span>
+              <span class="muted" style="font-size:10.5px;">Verified</span>
+            </div>
+            <div>${r.review_text}</div>
+          </div>
+        `).join('');
+      })
+      .catch(() => {});
+  }
 }
 
 function closeProductDetail() {
@@ -820,14 +937,34 @@ function removeFromCart(productId) {
 function checkoutCart(earnedPts = 25) {
   state.cart.forEach(item => {
     const p = getProduct(item.id);
+    const washes = onboardingState.washesPerWeek || 3;
+    const mlWash = onboardingState.mlPerWash || 12;
+    const estDays = p.ml > 5 ? Math.max(14, Math.round(p.ml / (mlWash * (washes / 7)))) : p.restockDays;
+
     if (!state.buyAgainItems.some(b => b.id === item.id)) {
       state.buyAgainItems.unshift({
         id: item.id,
-        daysLeft: p.restockDays,
+        daysLeft: estDays,
         reminderOn: true,
         ml: p.ml,
-        washesPerWeek: onboardingState.washesPerWeek || 3
+        washesPerWeek: washes
       });
+    }
+
+    // Sync smart ml restock reminder to Marketing Dashboard AI sub-account!
+    if (state.serverCaps.subAccountEnabled && state.userProfile && state.userProfile.email) {
+      fetch('/api/restock-reminder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: state.userProfile.email,
+          firstName: state.userProfile.first_name,
+          productName: `${p.brand} ${p.name}`,
+          ml: p.ml,
+          daysUntilEmpty: estDays,
+          country: getActiveStore().code
+        })
+      }).catch(() => {});
     }
   });
   state.cart = [];
@@ -886,6 +1023,7 @@ function setFavoriteRoutine(routineId) {
   localStorage.setItem('leia_favorite_routine', routineId);
   renderRoutines();
   renderHomeFavoriteRoutine();
+  syncProfileChanges();
   const r = getRoutine(routineId);
   showToast(`Saved "${r.name}" as your Favorite Routine!`);
 }

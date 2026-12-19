@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <div class="bg-blobs" aria-hidden="true">
@@ -219,6 +219,11 @@
           <h2>Your Smart Restock Reminders</h2>
         </div>
         <div id="shopBuyAgainList" class="buy-again-list"></div>
+
+        <!-- Required Amazon Associates Disclosure -->
+        <p class="muted" style="font-size:11px; text-align:center; margin-top:20px; opacity:0.8;">
+          As an Amazon Associate, Leia’s Haircare App earns from qualifying purchases.
+        </p>
       </section>
 
       <!-- ==================== TAB 3: PRODUCT SCANNER ==================== -->
@@ -434,7 +439,10 @@
           <img src="leia-avatar-logo.jpg" alt="Leia's Haircare Logo" class="brand-avatar brand-avatar-sm" />
           <div class="brand-name" style="font-size:18px;">Leia's Haircare App</div>
         </div>
-        <button class="link-btn" onclick="skipOnboarding()">Skip to App</button>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <button class="link-btn" onclick="openProfileSignInModal()">Sign In</button>
+          <button class="link-btn" onclick="skipOnboarding()">Skip</button>
+        </div>
       </div>
       <div class="ob-progress-track">
         <div id="obProgressBar" class="ob-progress-bar" style="width: 10%;"></div>
@@ -482,10 +490,31 @@
     </div>
   </div>
 
+  <!-- ==================== SIGN IN / LOAD PROFILE MODAL ==================== -->
+  <div id="profileSignInModal" class="modal-sheet hidden">
+    <div class="sheet-card">
+      <div class="sheet-header">
+        <div class="sheet-title">Load My Hair Profile</div>
+        <button class="icon-close" onclick="closeProfileSignInModal()">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="leia-note-strip" style="margin-bottom:12px;">
+          <img src="leia-avatar-logo.jpg" alt="Leia" />
+          <span><strong>Welcome back!</strong> Enter the email you used to save your hair profile and Leia will load your routine, matches &amp; points!</span>
+        </div>
+        <form onsubmit="loadExistingHairProfile(event)" style="display:flex; flex-direction:column; gap:10px;">
+          <input id="signInEmailInput" type="email" class="text-input" placeholder="Your email address..." required />
+          <button id="signInSubmitBtn" type="submit" class="btn btn-primary btn-lg full-width">Load My Profile</button>
+        </form>
+        <div id="signInStatusMsg" class="muted" style="font-size:12.5px; margin-top:10px; text-align:center;"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden"></div>
 
-  <script src="data.js?v=7"></script>
-  <script src="app.js?v=7"></script>
+  <script src="data.js?v=8"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

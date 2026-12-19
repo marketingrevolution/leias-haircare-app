@@ -2359,3 +2359,32 @@ h1, h2, h3 {
   border-color: #86efac;
   color: #065f46;
 }
+
+/* v9 Audit Polish: Prevent button wrapping & badge overlaps on iPad + Recent Scans UI */
+.card-actions-col .btn,
+.card-actions-col .btn-amz-mini {
+  white-space: nowrap;
+}
+.bundle-role-tag {
+  padding-right: 18px;
+  text-align: left;
+}
+.scan-hist-card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 11px 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.scan-hist-pill {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.scan-hist-pill.good { background: #dcfce7; color: #166534; }
+.scan-hist-pill.bad { background: #fee2e2; color: #991b1b; }

@@ -16,6 +16,7 @@ const state = {
   bundleStockStatus: {},
   serverCaps: { liveAiEnabled: false, databaseEnabled: false, subAccountEnabled: false },
   userProfile: JSON.parse(localStorage.getItem('leia_user_profile') || 'null'),
+  scanHistory: JSON.parse(localStorage.getItem('leia_scan_history') || '[]'),
   cart: [],
   recommendedIds: [],
   recommendedSource: '',
@@ -45,6 +46,58 @@ const onboardingState = {
 };
 
 // ==================== HELPERS ====================
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function updatePersonalGreeting() {
+  const el = document.getElementById('heroGreeting');
+  if (!el) return;
+  if (state.userProfile && state.userProfile.first_name) {
+    const hair = state.userProfile.hair_type ? ` (${state.userProfile.hair_type} hair)` : '';
+    el.textContent = `Welcome back, ${state.userProfile.first_name}!${hair} Let’s make your hair glow!`;
+  } else {
+    el.textContent = "Hi! I'm Leia — let's make your hair glow!";
+  }
+}
+
+function saveScanToHistory(productName, isGood, summary) {
+  state.scanHistory.unshift({
+    name: productName || 'Haircare Bottle',
+    isGood: Boolean(isGood),
+    summary: summary || '',
+    date: new Date().toLocaleDateString()
+  });
+  state.scanHistory = state.scanHistory.slice(0, 6);
+  localStorage.setItem('leia_scan_history', JSON.stringify(state.scanHistory));
+  renderRecentScans();
+}
+
+function renderRecentScans() {
+  const section = document.getElementById('recentScansSection');
+  const list = document.getElementById('recentScansList');
+  if (!section || !list) return;
+  if (!state.scanHistory || state.scanHistory.length === 0) {
+    section.classList.add('hidden');
+    return;
+  }
+  section.classList.remove('hidden');
+  list.innerHTML = state.scanHistory.map(item => `
+    <div class="scan-hist-card">
+      <div>
+        <div class="ba-name">${escapeHtml(item.name)}</div>
+        <div class="muted" style="font-size:11.5px;">${escapeHtml(item.summary).slice(0, 95)}${item.summary && item.summary.length > 95 ? '…' : ''}</div>
+      </div>
+      <span class="scan-hist-pill ${item.isGood ? 'good' : 'bad'}">${item.isGood ? 'Good Match' : 'Skip'}</span>
+    </div>
+  `).join('');
+}
+
 function icon(name, sizeClass = 'svg-sm') {
   return `<span class="svg-ico ${sizeClass}">${ICONS[name] || ''}</span>`;
 }
@@ -164,6 +217,7 @@ async function loadExistingHairProfile(e) {
     if (p.main_goal) onboardingState.answers.goal = p.main_goal;
 
     updateVipUI();
+    updatePersonalGreeting();
     renderGamification();
     renderHomeFavoriteRoutine();
     renderRoutines();
@@ -649,10 +703,10 @@ function openProductDetail(productId) {
         ${reviews.map(r => `
           <div class="user-review-item">
             <div style="display:flex; justify-content:space-between; font-weight:800; margin-bottom:2px;">
-              <span style="color:#d97706;">${'★'.repeat(r.stars)} • ${r.hairType} Hair</span>
-              <span class="muted" style="font-size:10.5px;">${r.date}</span>
+              <span style="color:#d97706;">${'★'.repeat(r.stars)} • ${escapeHtml(r.hairType)} Hair</span>
+              <span class="muted" style="font-size:10.5px;">${escapeHtml(r.date)}</span>
             </div>
-            <div>${r.text}</div>
+            <div>${escapeHtml(r.text)}</div>
           </div>
         `).join('')}
       </div>
@@ -671,10 +725,10 @@ function openProductDetail(productId) {
         box.innerHTML = data.reviews.map(r => `
           <div class="user-review-item">
             <div style="display:flex; justify-content:space-between; font-weight:800; margin-bottom:2px;">
-              <span style="color:#d97706;">${'★'.repeat(r.stars)} • ${r.reviewer_name || 'LHC Member'} (${r.hair_type || 'Wavy'} Hair)</span>
+              <span style="color:#d97706;">${'★'.repeat(Math.min(5, Math.max(1, Number(r.stars || 5))))} • ${escapeHtml(r.reviewer_name || 'LHC Member')} (${escapeHtml(r.hair_type || 'Wavy')} Hair)</span>
               <span class="muted" style="font-size:10.5px;">Verified</span>
             </div>
-            <div>${r.review_text}</div>
+            <div>${escapeHtml(r.review_text)}</div>
           </div>
         `).join('');
       })
@@ -1462,6 +1516,7 @@ function renderLiveAiVerdict(ai) {
 
   const resEl = document.getElementById('productScanResult');
   resEl.classList.remove('hidden');
+  saveScanToHistory(ai.productName, isGood, ai.leiaExplanation);
   resEl.innerHTML = `
     <div class="verdict-card ${isGood ? 'verdict-good' : 'verdict-bad'}">
       <div style="display:flex; align-items:center; gap:12px; margin-bottom:10px;">
@@ -1469,25 +1524,25 @@ function renderLiveAiVerdict(ai) {
         <div>
           <div class="verdict-badge" style="margin-bottom:4px;">
             ${icon(isGood ? 'shieldCheck' : 'alert', 'svg-xs')}
-            ${ai.leiaVerdictTitle || (isGood ? 'YAY! GOOD FOR YOUR HAIR!' : 'OOPS! NOT THE BEST MATCH')}
+            ${escapeHtml(ai.leiaVerdictTitle || (isGood ? 'YAY! GOOD FOR YOUR HAIR!' : 'OOPS! NOT THE BEST MATCH'))}
           </div>
-          <h3>${ai.productName}</h3>
+          <h3>${escapeHtml(ai.productName)}</h3>
         </div>
       </div>
 
       <p style="font-size:14px; line-height:1.5; font-weight:600; margin-bottom:8px;">
-        “${ai.leiaExplanation}”
+        “${escapeHtml(ai.leiaExplanation)}”
       </p>
 
       ${ai.whatOthersSay ? `
         <div class="leia-note-strip" style="background:rgba(255,255,255,0.75); margin-bottom:10px;">
           <img src="leia-tips.jpg" alt="Leia" />
-          <span><strong>What other people say:</strong> ${ai.whatOthersSay}</span>
+          <span><strong>What other people say:</strong> ${escapeHtml(ai.whatOthersSay)}</span>
         </div>
       ` : ''}
 
       <div class="ingredient-pills">
-        ${(ai.kidFriendlyIngredients || []).map(i => `<span class="ing-pill">${i}</span>`).join('')}
+        ${(ai.kidFriendlyIngredients || []).map(i => `<span class="ing-pill">${escapeHtml(i)}</span>`).join('')}
       </div>
 
       <div class="btn-row" style="margin-top:10px;">
@@ -1708,6 +1763,7 @@ function openOnboarding() {
 }
 
 function skipOnboarding() {
+  localStorage.setItem('leia_onboarding_done', '1');
   document.getElementById('onboardingOverlay').classList.add('hidden');
 }
 
@@ -1993,6 +2049,7 @@ async function saveUserHairProfile(e) {
       state.userProfile = { first_name: firstName, email, hair_type: payload.hairType };
     }
     localStorage.setItem('leia_user_profile', JSON.stringify(state.userProfile));
+    updatePersonalGreeting();
     addPoints(50, 'Saved your Hair Profile!');
     const card = document.getElementById('saveProfileCard');
     if (card) {
@@ -2094,7 +2151,9 @@ function computeOnboardingRecommendations() {
 }
 
 function completeOnboardingToApp(targetTab) {
+  localStorage.setItem('leia_onboarding_done', '1');
   document.getElementById('onboardingOverlay').classList.add('hidden');
+  updatePersonalGreeting();
   switchTab(targetTab);
   showToast("Welcome to Leia's Haircare App! Your profile is saved.");
 }
@@ -2105,12 +2164,21 @@ window.addEventListener('DOMContentLoaded', () => {
   detectServerCapabilities();
   updateStoreRouterUI();
   updateVipUI();
+  updatePersonalGreeting();
   renderGamification();
   renderShop('All');
   renderBuyAgain();
   renderHomeFavoriteRoutine();
   renderRoutines();
   initProductScanner();
+  renderRecentScans();
   renderTips();
-  openOnboarding();
+
+  // Smart returning-user UX: skip onboarding automatically if already completed or profile saved!
+  const hasDoneOnboarding = localStorage.getItem('leia_onboarding_done') === '1' || Boolean(state.userProfile);
+  if (!hasDoneOnboarding) {
+    openOnboarding();
+  } else {
+    document.getElementById('onboardingOverlay').classList.add('hidden');
+  }
 });

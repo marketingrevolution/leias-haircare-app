@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=9" />
 </head>
 <body>
   <div class="bg-blobs" aria-hidden="true">
@@ -56,7 +56,7 @@
             <img src="leia-avatar-logo.jpg" alt="Leia" class="hero-avatar" />
             <div>
               <div class="hero-badge" style="margin-bottom:4px;">Leia's Haircare App</div>
-              <div style="font-size:12px; opacity:0.9; font-weight:600;">Hi! I'm Leia — let's make your hair glow!</div>
+              <div id="heroGreeting" style="font-size:12px; opacity:0.92; font-weight:700;">Hi! I'm Leia — let's make your hair glow!</div>
             </div>
           </div>
           <h1>Leia’s — The best products &amp; hair routines for your hair!</h1>
@@ -298,6 +298,14 @@
 
         <!-- Scan Result -->
         <div id="productScanResult" class="hidden"></div>
+
+        <!-- Recent Bottle Scans History -->
+        <div id="recentScansSection" class="hidden" style="margin-top:16px;">
+          <div class="section-title-row">
+            <h2>My Recent Bottle Scans</h2>
+          </div>
+          <div id="recentScansList" class="buy-again-list"></div>
+        </div>
       </section>
 
       <!-- ==================== TAB 4: ROUTINES & TIPS ==================== -->
@@ -514,7 +522,7 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden"></div>
 
-  <script src="data.js?v=8"></script>
-  <script src="app.js?v=8"></script>
+  <script src="data.js?v=9"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

@@ -1750,8 +1750,8 @@ function renderTips() {
 }
 
 // ==================== FIRST-LAUNCH ONBOARDING (WITH DUOLINGO-STYLE LEIA!) ====================
-function openOnboarding() {
-  onboardingState.step = 'survey';
+function openOnboarding(skipWelcome = false) {
+  onboardingState.step = skipWelcome ? 'survey' : 'welcome';
   onboardingState.questionIdx = 0;
   onboardingState.answers = {};
   onboardingState.tags = [];
@@ -1759,6 +1759,12 @@ function openOnboarding() {
   onboardingState.photoData = { front: null, left: null, right: null, back: null };
   onboardingState.aiAnalysis = null;
   document.getElementById('onboardingOverlay').classList.remove('hidden');
+  renderOnboarding();
+}
+
+function startIntakeSurvey() {
+  onboardingState.step = 'survey';
+  onboardingState.questionIdx = 0;
   renderOnboarding();
 }
 
@@ -1770,6 +1776,31 @@ function skipOnboarding() {
 function renderOnboarding() {
   const body = document.getElementById('onboardingBody');
   const bar = document.getElementById('obProgressBar');
+
+  if (onboardingState.step === 'welcome') {
+    bar.style.width = '8%';
+    body.innerHTML = `
+      <div style="text-align:center; padding: 6px 4px;">
+        <div class="leia-mascot-stage" style="width:116px;height:116px;">
+          <img src="leia-avatar-logo.jpg" alt="Leia" style="object-position: top center;" />
+        </div>
+        <div class="leia-speech">"Hi! I’m Leia — welcome to my Haircare App!"</div>
+        <h2 style="font-size:23px; margin-bottom:6px;">Let’s get your hair glowing!</h2>
+        <p class="muted" style="margin-bottom:18px;">
+          First time here? Take your quick 2-minute Hair Intake once and Leia will save your profile forever. Already have an account? Just sign in!
+        </p>
+        <div class="btn-row" style="flex-direction:column; gap:10px;">
+          <button class="btn btn-primary btn-lg full-width" onclick="startIntakeSurvey()">
+            I’m New — Start My Hair Intake
+          </button>
+          <button class="btn btn-soft btn-lg full-width" onclick="openProfileSignInModal()">
+            I Already Have an Account — Sign In
+          </button>
+        </div>
+      </div>
+    `;
+    return;
+  }
 
   if (onboardingState.step === 'survey') {
     const q = ONBOARDING_SURVEY[onboardingState.questionIdx];
@@ -2174,10 +2205,10 @@ window.addEventListener('DOMContentLoaded', () => {
   renderRecentScans();
   renderTips();
 
-  // Smart returning-user UX: skip onboarding automatically if already completed or profile saved!
+  // One-time intake rule: ONLY show welcome/intake if user has NEVER done it & is not signed in!
   const hasDoneOnboarding = localStorage.getItem('leia_onboarding_done') === '1' || Boolean(state.userProfile);
   if (!hasDoneOnboarding) {
-    openOnboarding();
+    openOnboarding(false);
   } else {
     document.getElementById('onboardingOverlay').classList.add('hidden');
   }

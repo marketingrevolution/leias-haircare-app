@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=9" />
+  <link rel="stylesheet" href="styles.css?v=10" />
 </head>
 <body>
   <div class="bg-blobs" aria-hidden="true">
@@ -62,13 +62,13 @@
           <h1>Leia’s — The best products &amp; hair routines for your hair!</h1>
           <p>Take your personal hair survey, scan your hair from 3–4 angles, and get review-matched top products &amp; routines.</p>
           <div class="hero-actions">
-            <button class="btn btn-primary btn-lg" onclick="openOnboarding()">
-              <span class="svg-ico svg-sm" data-icon="camera"></span>
-              Hair Scan
-            </button>
-            <button class="btn btn-glass" onclick="switchTab('scanner')">
+            <button class="btn btn-primary btn-lg" onclick="switchTab('scanner')">
               <span class="svg-ico svg-sm" data-icon="scan"></span>
               Scan a Product
+            </button>
+            <button class="btn btn-glass" onclick="openOnboarding(true)">
+              <span class="svg-ico svg-sm" data-icon="camera"></span>
+              Redo Intake
             </button>
           </div>
         </div>
@@ -78,7 +78,7 @@
           <h2>Explore Leia's Studio</h2>
         </div>
         <div class="quick-grid">
-          <button class="quick-card qc-pink" onclick="openOnboarding()">
+          <button class="quick-card qc-pink" onclick="openOnboarding(true)">
             <svg class="qc-bg-art" viewBox="0 0 120 120" fill="none" aria-hidden="true">
               <path d="M22 40V26a8 8 0 0 1 8-8h14M98 40V26a8 8 0 0 0-8-8H76M22 80v14a8 8 0 0 0 8 8h14M98 80v14a8 8 0 0 1-8 8H76" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
               <path d="M36 66c10-18 22-18 32 0s22 18 30 0" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
@@ -86,8 +86,8 @@
             </svg>
             <span class="qc-icon-circle" data-icon="camera"></span>
             <div class="qc-body">
-              <span class="qc-title">Hair Scan</span>
-              <span class="qc-sub">Quiz + 4-angle scan</span>
+              <span class="qc-title">Redo Hair Scan</span>
+              <span class="qc-sub">Retake intake anytime</span>
             </div>
           </button>
           <button class="quick-card qc-gold" onclick="switchTab('tips')">
@@ -522,7 +522,7 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden"></div>
 
-  <script src="data.js?v=9"></script>
-  <script src="app.js?v=9"></script>
+  <script src="data.js?v=10"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>
